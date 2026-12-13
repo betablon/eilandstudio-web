@@ -305,7 +305,7 @@ a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
 @media (max-width: 719px) { .eye-zoom { transform: translate(62px, 54px) scale(1.55) translate(-50px, -50px); } }
 .eye-surround { fill: var(--sea); }
 .eye-e { fill: var(--creme); }
-.eye-body { display: none; }   /* the e of the scroll scene, see "scroll scenes" */
+.eye-zoomer { display: none; }   /* the e of the scroll scene, see "scroll scenes" */
 /* The same e as one piece, for page transitions only (see there): it lies exactly over the e of
    the zoom at rest. The numbers come from .eye-zoom: the glyph box (14..86) at scale z0 about the
    point q0, in a box of --eye-box for 72 units. Desktop: z0 2.2, q0 (66, 96); phone: 1.55, (62, 54). */
@@ -785,20 +785,34 @@ a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
    apps a screen closer. The glide between the stops is timed, so it feels the same. */
 .eye.scene-on { height: calc(var(--stage-h) + 100vh); }
 .eye.scene-on .eye-stage { position: sticky; top: 0; height: var(--stage-h); overflow: clip; }
-/* Safari, 13 Dec (owner: the zoom stuttered): the e is no longer an svg redrawn at each step of
-   the zoom (Safari paints that on the CPU, the whole screen, every frame). Three flat layers
-   instead: the sea, the creme e on it (.eye-body, cut to the e's outline) and, on top, the colour
-   and the logo beyond, cut to the eye. site.js only moves the two cut lines (clip-path: path(), in
-   screen pixels). Safari draws them as vector masks on its compositor, with no repaint, so the
-   edges stay sharp at any size. The svg stays in place, hidden, as the measure of the e.
-   The sea is a background image over the colour: Safari on iOS takes the colour of its bars from
-   the background colour here when the page loads. A plain sea background turned them sea instead
-   of the colour they had before (seen in the iOS 27.2 simulator, 13 Dec). */
-.eye.scene-on .eye-front { position: absolute; inset: 0; height: auto; z-index: 1; background: linear-gradient(var(--sea), var(--sea)) var(--accent); }
+/* The zoom. Safari on iOS stuttered twice (owner, 13 Dec): first with the svg redrawn at each step
+   (Safari paints that on the CPU, the whole screen, every frame), then with the two cut lines of the
+   e moved by the script at each frame (60 Hz, a frame behind the scroll). Now nothing is redrawn:
+   the sea (.eye-sea) and the creme e (.eye-body) are flat layers cut to the e once (clip-path:
+   path(), in units of the svg; Safari draws them as vector masks, sharp at any size) in one box,
+   .eye-zoomer, which is only scaled and moved. The colour and the logo beyond lie under the box and
+   show through the eye. site.js measures the e (the svg stays in place, hidden, as its measure) and
+   writes the zoom out as keyframes; with scroll-driven animations they run with the scroll, off the
+   main thread (inset 0: not the page's scroll-padding). Without them site.js moves the box itself.
+   The bars of Safari on iOS: it colours them when the page loads from background colours at the
+   edge of the screen, not from images. So the sea is a background image with no colour, and the
+   stage, which holds all the layers, has the colour beyond as its background colour: the bars keep
+   that colour, as before (a sea background colour, or none on the stage, turned them sea; iOS 27.2
+   simulator, 13 Dec). */
+.eye.scene-on .eye-stage { background-color: var(--accent); }
+.eye.scene-on .eye-front { position: absolute; inset: 0; height: auto; z-index: 2; background: none; pointer-events: none; }
 .eye.scene-on .eye-svg { visibility: hidden; }
-.eye.scene-on .eye-body { display: block; position: absolute; inset: 0; background: var(--creme); will-change: transform; }
-.eye.scene-on .eye-beyond { position: absolute; inset: 0; z-index: 2; display: grid; align-content: center; will-change: transform; }
+.eye.scene-on .eye-zoomer { display: block; position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; will-change: transform; }
+.eye.scene-on .eye-sea, .eye.scene-on .eye-body { position: absolute; will-change: transform; }   /* own layers: the cuts become masks */
+.eye.scene-on .eye-sea { background: linear-gradient(var(--sea), var(--sea)); }
+.eye.scene-on .eye-body { display: block; inset: 0; background: var(--creme); }
+.eye.scene-on .eye-beyond { position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; }
 .eye.scene-on .eye-beyond-inner { padding-block: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+@supports (animation-timeline: view(0px)) {
+  .eye.scene-on { view-timeline-name: --eye; view-timeline-axis: block; view-timeline-inset: 0px; }
+  .eye.scene-on .eye-zoomer { animation: eye-zoom linear both; animation-timeline: --eye; animation-range: contain 0% contain 100%; }
+  .eye.scene-on .eye-beyond-inner { animation: eye-logo linear both; animation-timeline: --eye; animation-range: contain 0% contain 100%; }
+}
 
 /* drift: the large e's (data-parallax) and the screens in the showcase panels (data-rise) move a
    little against the scroll, k (--k, from the build) times the distance between the middle of the
@@ -839,9 +853,11 @@ a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
 .page-hero-e { view-transition-name: big-e; }
 html.vt-e .home-e { visibility: visible; view-transition-name: big-e; }
 html.vt-e .eye-e { visibility: hidden; }
-/* the eye goes with the e (.home-e carries it): the hole in the sea stays sea meanwhile */
-html.vt-e .eye.scene-on .eye-front, html.vt-e .eye-front { background: var(--sea); }
-html.vt-e .eye.scene-on .eye-body, html.vt-e .eye.scene-on .eye-beyond { visibility: hidden; }
+/* the eye goes with the e (.home-e carries it): the hole in the sea stays sea meanwhile. An image,
+   not a background colour, so Safari on iOS keeps its bars in the colour beyond (see "the zoom"; with
+   a colour they turned sea after every way home, iOS 27.2 simulator, 13 Dec) */
+html.vt-e .eye.scene-on .eye-front, html.vt-e .eye-front { background: linear-gradient(var(--sea), var(--sea)); }
+html.vt-e .eye.scene-on .eye-zoomer, html.vt-e .eye.scene-on .eye-beyond { visibility: hidden; }
 /* arriving home through a transition, the header is there at once instead of fading in */
 html.vt-came .site-header--overlay .header-row { animation: none; }
 /* one name per page, so the old and the new title never pair up: one leaves, the other arrives */

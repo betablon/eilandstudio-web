@@ -6,9 +6,10 @@
    3. small scroll links: reveals (IntersectionObserver), the step line, parallax (the app
       screens in their panels, the large e's);
    4. the header logo across page transitions (View Transitions).
-   Scenes write only transform, opacity and clip-path. The zoom moves vector cut lines
-   (clip-path: path()), so it stays sharp at any scale without redrawing a picture; the drift of
-   the e's and the app screens is CSS where the browser has scroll-driven animations. */
+   Scenes write only transform, opacity and clip-path. The zoom scales two flat layers cut to the
+   e (clip-path: path(), vector masks), so it stays sharp at any scale without redrawing a picture.
+   Where the browser has scroll-driven animations, the zoom and the drift of the e's and the app
+   screens run in CSS, with the scroll; the script only measures and sets them up. */
 (() => {
   'use strict';
   const d = document.documentElement;
@@ -78,6 +79,9 @@
   const inOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const out = (t) => 1 - Math.pow(1 - t, 3);
   const n = (v) => +v.toFixed(4);
+  // scroll-driven animations (Safari from 26, Chromium): the zoom and the drift run with the scroll,
+  // off the main thread; without them the script moves them at each frame
+  const SCROLL_TL = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: view(0px)'));
 
   let vw = 0;
   let vh = 0;
@@ -117,7 +121,7 @@
     return out;
   }
   const px = (v) => Math.round(v * 100) / 100;
-  function cut(sub, ax, ay, b) {
+  function pathD(sub, ax, ay, b) {
     let s = '';
     for (const [c, ...v] of sub) {
       if (c === 'M' || c === 'L') s += `${c}${px(ax + b * v[0])} ${px(ay + b * v[1])}`;
@@ -126,31 +130,50 @@
       else if (c === 'A') s += `A${px(b * v[0])} ${px(b * v[1])} ${v[2]} ${v[3]} ${v[4]} ${px(ax + b * v[5])} ${px(ay + b * v[6])}`;
       else s += 'Z';
     }
-    return `path("${s}")`;
+    return s;
   }
 
+  // The zoom through the eye. Two flat layers in one box (.eye-zoomer), cut to the e once: the sea
+  // around the e (.eye-sea) and the creme e with its eye cut out (.eye-body); the colour and the logo
+  // beyond lie under them and show through the eye. The zoom only scales and moves the box, so no
+  // cut line is redrawn while it runs. Safari on iOS stuttered when the script redrew the two cut
+  // lines at each frame (owner, 13 Dec 2026, after the first fix): its updates came at 60 Hz and a
+  // frame behind the scroll. With scroll-driven animations the box follows the scroll on its own:
+  // the zoom is written out as keyframes (@keyframes eye-zoom, eye-logo; see "the zoom" in site.css).
   function eyeScene(el) {
     const stage = el.querySelector('.eye-stage');
     const front = el.querySelector('[data-eye-front]');
     const svg = front.querySelector('svg');
     const g = el.querySelector('[data-eye-zoom]');
-    const body = el.querySelector('[data-eye-body]');           // the creme e, cut to its outline
-    const win = el.querySelector('.eye-beyond');                 // the colour beyond, cut to the eye
+    const zoomer = el.querySelector('[data-eye-zoomer]');       // the box: 1 px = 1 unit of the svg
+    const sea = el.querySelector('[data-eye-sea]');             // the sea, cut to the outside of the e
+    const body = el.querySelector('[data-eye-body]');           // the creme e, its eye cut out
     const beyond = el.querySelector('[data-eye-beyond]');
     const brand = el.querySelector('[data-brand]');
     const tr = track(el, stage);
     // the e of the svg: its outline, then its eye
     const eD = svg.querySelector('.eye-e');
-    const [OUTLINE, EYE] = subpaths(eD ? eD.getAttribute('d') || '' : '');
-    let zMax = 8, F = [50, 40], S = [50, 50], unit = 1, W = 0, H = 0;
+    const D = eD ? eD.getAttribute('d') || '' : '';
+    const [OUTLINE, EYE] = subpaths(D);
+    let zMax = 8, F = [50, 40], S = [50, 50], unit = 1, W = 0, H = 0, z0 = 2.2, sheet = null;
+    // the svg's zoom at p (user point P → S + z(P − F)) in stage pixels: the svg is centred on the
+    // stage, 72 units across, so P lands at the middle + unit·(S + z(P − F) − 50) = (ax, ay) + b·P
+    const at = (p) => {
+      // from the first pixel of scroll the view zooms into the tinted eye (exponential scale)
+      const z = z0 * Math.pow(zMax / z0, inOut(seg(p, 0, 0.8)));
+      return [W / 2 + unit * (S[0] - 50 - z * F[0]), H / 2 + unit * (S[1] - 50 - z * F[1]), unit * z];
+    };
+    const zoomAt = (p) => { const [ax, ay, b] = at(p); return `translate(${px(ax)}px,${px(ay)}px) scale(${+b.toFixed(5)})`; };
+    // the logo appears only once the eye is open wide enough to show it whole
+    const logoAt = (p) => { const o = out(seg(p, 0.5, 0.88)); return [n(o), `scale(${n(lerp(0.86, 1, o))})`]; };
     return {
       el, tr,
-      ok: () => vh >= 460 && !!(OUTLINE && EYE && body && win),
+      ok: () => vh >= 460 && !!(OUTLINE && EYE && zoomer && sea && body && beyond),
       stops: true,
       measure() {
         tr.measure();
-        // exact layout sizes: the cut lines must lie where the svg would draw the e (and where .home-e
-        // lies for the page transition); clientWidth would round (288.6 px on a 390 px phone)
+        // exact layout sizes: the e must lie where the svg would draw it (and where .home-e lies for
+        // the page transition); clientWidth would round (288.6 px on a 390 px phone)
         unit = (parseFloat(getComputedStyle(svg).width) || svg.getBoundingClientRect().width) / 72;
         const sr = stage.getBoundingClientRect();
         W = sr.width; H = sr.height;
@@ -164,34 +187,52 @@
           if (fits) lo = h; else hi = h;
         }
         const fx = 50, fy = 44.75 - lo / 2;
+        // at the end that rectangle fills the screen with a tenth to spare: the eye covers it all
         zMax = (H / (lo * unit)) * 1.1;
         // start: the cropped e of the page top (same numbers as the CSS); end: that rectangle centred.
         // One fixed point F inside the eye stays put on screen (at S), so the view zooms straight in.
         const small = vw < 720;
-        const z0 = small ? 1.55 : 2.2, q0 = small ? [62, 54] : [66, 96];
+        const q0 = small ? [62, 54] : [66, 96];
+        z0 = small ? 1.55 : 2.2;
         F = [0, 1].map((i) => (50 - zMax * [fx, fy][i] - q0[i] + z0 * 50) / (z0 - zMax));
         S = [0, 1].map((i) => q0[i] + z0 * (F[i] - 50));
-        this.z0 = z0;
+        // the sea: a box that covers the stage at the start (from there it only grows), with room for
+        // the bars of iOS Safari coming and going, cut to the e's outline. Whole units, so the path
+        // keeps the digits of the brand file.
+        const [ax0, ay0, b0] = at(0);
+        const m = Math.ceil((0.3 * Math.max(W, H)) / b0) + 2;
+        const x0 = Math.floor(-ax0 / b0) - m, y0 = Math.floor(-ay0 / b0) - m;
+        const w = Math.ceil((W - ax0) / b0) + m - x0, h = Math.ceil((H - ay0) / b0) + m - y0;
+        Object.assign(sea.style, { left: x0 + 'px', top: y0 + 'px', width: w + 'px', height: h + 'px' });
+        sea.style.clipPath = `path(evenodd, "M0 0H${w}V${h}H0Z${pathD(OUTLINE, -x0, -y0, 1)}")`;
+        body.style.clipPath = `path(evenodd, "${D}")`;
+        if (SCROLL_TL) {
+          // the zoom as keyframes of the scene's progress (65 steps up to 0.8, where it ends; straight
+          // lines between them keep the fixed point exactly in place and stay within 0.3 % of the scale)
+          const Z = [], L = ['0%{opacity:0;transform:scale(.86)}'];
+          for (let i = 0; i <= 64; i++) { const p = (0.8 * i) / 64; Z.push(`${n(p * 100)}%{transform:${zoomAt(p)}}`); }
+          Z.push(`100%{transform:${zoomAt(1)}}`);
+          for (let i = 0; i <= 24; i++) { const p = 0.5 + (0.38 * i) / 24, [o, t] = logoAt(p); L.push(`${n(p * 100)}%{opacity:${o};transform:${t}}`); }
+          L.push('100%{opacity:1;transform:none}');
+          if (!sheet) { sheet = document.createElement('style'); document.head.appendChild(sheet); }
+          sheet.textContent = `@keyframes eye-zoom{${Z.join('')}}@keyframes eye-logo{${L.join('')}}`;
+        }
+        // where the page stands now; with scroll-driven animations only until their timeline has a
+        // time (the first frames after loading), since an animation wins over these
+        this.place(tr.p(scrollY));
+      },
+      place(p) {
+        zoomer.style.transform = zoomAt(p);
+        const [o, t] = logoAt(p);
+        beyond.style.opacity = o;
+        beyond.style.transform = t;
       },
       update(p) {
-        // from the first pixel of scroll the view zooms into the tinted eye (exponential scale)
-        const e = inOut(seg(p, 0, 0.8));
-        const z = this.z0 * Math.pow(zMax / this.z0, e);
-        // the svg's zoom (user point P → S + z(P − F)) in stage pixels: the svg is centred on the
-        // stage, 72 units across, so P lands at the middle + unit·(S + z(P − F) − 50)
-        const b = unit * z, ax = W / 2 + unit * (S[0] - 50 - z * F[0]), ay = H / 2 + unit * (S[1] - 50 - z * F[1]);
-        body.style.clipPath = cut(OUTLINE, ax, ay, b);
-        // from 0.8 the eye covers the whole screen (with a tenth to spare): nothing left to cut
-        win.style.clipPath = p < 0.8 ? cut(EYE, ax, ay, b) : 'none';
-        front.style.visibility = p >= 0.82 ? 'hidden' : '';
-        // the logo appears only once the eye is open wide enough to show it whole
-        const o = out(seg(p, 0.5, 0.88));
-        beyond.style.opacity = n(o);
-        beyond.style.transform = `scale(${n(lerp(0.86, 1, o))})`;
+        if (!SCROLL_TL) this.place(p);
         // once the eye is open, the logo beyond it builds itself (once per visit)
         if (brand && p >= 0.62) brand.classList.add('is-in');
       },
-      reset() { [g, front, body, win, beyond].forEach((x) => x && x.removeAttribute('style')); },
+      reset() { [g, front, zoomer, sea, body, beyond].forEach((x) => x && x.removeAttribute('style')); },
     };
   }
 
@@ -229,11 +270,10 @@
     if (make) scenes.push(make(el));
   });
   // Parallax and rise are CSS where the browser has scroll-driven animations ("drift" in site.css).
-  const cssDrift = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: view(0px)'));
   const followers = [
     ...[...document.querySelectorAll('[data-progress]')].map((el) => follower(el, 'progress')),
-    ...(cssDrift ? [] : [...document.querySelectorAll('[data-parallax]')].map((el) => follower(el, 'parallax'))),
-    ...(cssDrift ? [] : [...document.querySelectorAll('[data-rise]')].map((el) => follower(el, 'rise'))),
+    ...(SCROLL_TL ? [] : [...document.querySelectorAll('[data-parallax]')].map((el) => follower(el, 'parallax'))),
+    ...(SCROLL_TL ? [] : [...document.querySelectorAll('[data-rise]')].map((el) => follower(el, 'rise'))),
   ];
 
   let running = false;
