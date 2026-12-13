@@ -305,6 +305,7 @@ a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
 @media (max-width: 719px) { .eye-zoom { transform: translate(62px, 54px) scale(1.55) translate(-50px, -50px); } }
 .eye-surround { fill: var(--sea); }
 .eye-e { fill: var(--creme); }
+.eye-body { display: none; }   /* the e of the scroll scene, see "scroll scenes" */
 /* The same e as one piece, for page transitions only (see there): it lies exactly over the e of
    the zoom at rest. The numbers come from .eye-zoom: the glyph box (14..86) at scale z0 about the
    point q0, in a box of --eye-box for 72 units. Desktop: z0 2.2, q0 (66, 96); phone: 1.55, (62, 54). */
@@ -784,9 +785,43 @@ a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
    apps a screen closer. The glide between the stops is timed, so it feels the same. */
 .eye.scene-on { height: calc(var(--stage-h) + 100vh); }
 .eye.scene-on .eye-stage { position: sticky; top: 0; height: var(--stage-h); overflow: clip; }
-.eye.scene-on .eye-front { position: absolute; inset: 0; height: auto; z-index: 2; background: transparent; }
-.eye.scene-on .eye-beyond { position: absolute; inset: 0; display: grid; align-content: center; }
-.eye.scene-on .eye-beyond-inner { padding-block: 0; transform-origin: 50% 50%; }
+/* Safari, 13 Dec (owner: the zoom stuttered): the e is no longer an svg redrawn at each step of
+   the zoom (Safari paints that on the CPU, the whole screen, every frame). Three flat layers
+   instead: the sea, the creme e on it (.eye-body, cut to the e's outline) and, on top, the colour
+   and the logo beyond, cut to the eye. site.js only moves the two cut lines (clip-path: path(), in
+   screen pixels). Safari draws them as vector masks on its compositor, with no repaint, so the
+   edges stay sharp at any size. The svg stays in place, hidden, as the measure of the e.
+   The sea is a background image over the colour: Safari on iOS takes the colour of its bars from
+   the background colour here when the page loads. A plain sea background turned them sea instead
+   of the colour they had before (seen in the iOS 27.2 simulator, 13 Dec). */
+.eye.scene-on .eye-front { position: absolute; inset: 0; height: auto; z-index: 1; background: linear-gradient(var(--sea), var(--sea)) var(--accent); }
+.eye.scene-on .eye-svg { visibility: hidden; }
+.eye.scene-on .eye-body { display: block; position: absolute; inset: 0; background: var(--creme); will-change: transform; }
+.eye.scene-on .eye-beyond { position: absolute; inset: 0; z-index: 2; display: grid; align-content: center; will-change: transform; }
+.eye.scene-on .eye-beyond-inner { padding-block: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+
+/* drift: the large e's (data-parallax) and the screens in the showcase panels (data-rise) move a
+   little against the scroll, k (--k, from the build) times the distance between the middle of the
+   element and the middle of the screen; rise stops once the middle has passed, so the screens come
+   up into place and rest. Where the browser has scroll-driven animations it runs them in step with
+   the scroll, off the main thread (Safari from 26.3, Chromium); site.js does the same sums where it
+   has none. Safari stuttered with site.js alone (owner, 13 Dec): its script updates came at 60 Hz
+   and a frame behind a 120 Hz scroll. view() runs from the element's top at the bottom of the screen
+   to its bottom at the top, so its middle is the moment the two middles meet. */
+@keyframes drift {
+  from { transform: translateY(calc(var(--k) * (50dvh + 50%))); }
+  to { transform: translateY(calc(var(--k) * (-50dvh - 50%))); }
+}
+@keyframes rise {
+  from { transform: translateY(calc(var(--k) * (50dvh + 50%))); }
+  50%, to { transform: translateY(0); }
+}
+@supports (animation-timeline: view(0px)) {   /* 0px: not the page's scroll-padding, which view() takes by default */
+  @media (prefers-reduced-motion: no-preference) {
+    .js [data-parallax] { animation: drift linear both; animation-timeline: view(0px); }
+    .js [data-rise] { animation: rise linear both; animation-timeline: view(0px); }
+  }
+}
 
 /* ---------------------------------------------------------------- page transitions
    The menu pages move like tabs. The header holds still. The line under the current page glides
@@ -806,6 +841,7 @@ html.vt-e .home-e { visibility: visible; view-transition-name: big-e; }
 html.vt-e .eye-e { visibility: hidden; }
 /* the eye goes with the e (.home-e carries it): the hole in the sea stays sea meanwhile */
 html.vt-e .eye.scene-on .eye-front, html.vt-e .eye-front { background: var(--sea); }
+html.vt-e .eye.scene-on .eye-body, html.vt-e .eye.scene-on .eye-beyond { visibility: hidden; }
 /* arriving home through a transition, the header is there at once instead of fading in */
 html.vt-came .site-header--overlay .header-row { animation: none; }
 /* one name per page, so the old and the new title never pair up: one leaves, the other arrives */
@@ -827,6 +863,9 @@ html[data-page="privacy"] .page-hero-inner { view-transition-name: hero-privacy;
 ::view-transition-group(site-header) { z-index: 3; }
 ::view-transition-group(nav-line) { z-index: 4; }
 ::view-transition-group(big-e) { animation-duration: .62s; animation-timing-function: cubic-bezier(.6, 0, .14, 1); }
+/* the e and the menu line change size by scale alone (VT_SCALE in build.mjs), about their top left
+   corner; without the script the origin makes no difference (the browser's move is a translation) */
+::view-transition-group(big-e), ::view-transition-group(nav-line) { transform-origin: 0 0; }
 
 /* Between menu pages: the old title and content fade out softly (ease in and out) and the new ones
    fade in as the old are almost gone: a hand-over with no blank beat, and never two readable titles
