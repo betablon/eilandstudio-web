@@ -794,17 +794,17 @@ a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
    show through the eye. site.js measures the e (the svg stays in place, hidden, as its measure) and
    writes the zoom out as keyframes; with scroll-driven animations they run with the scroll, off the
    main thread (inset 0: not the page's scroll-padding). Without them site.js moves the box itself.
-   The bars of Safari on iOS: it colours them when the page loads from background colours at the
-   edge of the screen, not from images. So the sea is a background image with no colour, and the
-   stage, which holds all the layers, has the colour beyond as its background colour: the bars keep
-   that colour, as before (a sea background colour, or none on the stage, turned them sea; iOS 27.2
-   simulator, 13 Dec). */
-.eye.scene-on .eye-stage { background-color: var(--accent); }
+   The stage is sticky, so Safari on iOS can take the colour of its bars from it when nothing is in
+   front at the edge (see "the bars of Safari on iOS"): sea, the top of the page. The colour beyond
+   covers it, so it is never seen. The sea layer is an image, so --tint names its colour for site.js. */
+.eye.scene-on .eye-stage { background-color: var(--sea); }
 .eye.scene-on .eye-front { position: absolute; inset: 0; height: auto; z-index: 2; background: none; pointer-events: none; }
 .eye.scene-on .eye-svg { visibility: hidden; }
 .eye.scene-on .eye-zoomer { display: block; position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; will-change: transform; }
-.eye.scene-on .eye-sea, .eye.scene-on .eye-body { position: absolute; will-change: transform; }   /* own layers: the cuts become masks */
-.eye.scene-on .eye-sea { background: linear-gradient(var(--sea), var(--sea)); }
+/* own layers: the cuts become masks. They take hits (only where they are drawn, the cuts leave the
+   eye to the layer beyond): site.js asks the page what is at the edges for the bars of Safari */
+.eye.scene-on .eye-sea, .eye.scene-on .eye-body { position: absolute; will-change: transform; pointer-events: auto; }
+.eye.scene-on .eye-sea { background: linear-gradient(var(--sea), var(--sea)); --tint: var(--sea); }
 .eye.scene-on .eye-body { display: block; inset: 0; background: var(--creme); }
 .eye.scene-on .eye-beyond { position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; }
 .eye.scene-on .eye-beyond-inner { padding-block: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
@@ -837,6 +837,29 @@ a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
   }
 }
 
+/* ---------------------------------------------------------------- the bars of Safari on iOS
+   Safari on iPhone and iPad (26 and later) colours its bars above and below the page from the
+   topmost fixed or sticky element at each edge of the screen; theme-color no longer counts. It reads
+   that colour when the page loads, when such an element appears and when its colour changes, but
+   not when the page scrolls (iOS 27.2 simulator, 13 Dec 2026). So the home page showed the colour
+   of the zoom's stage all the way down, and opening the colour panel (a fixed element) made Safari
+   read it again in the newly chosen colour. Owner: the bars should show what is on screen. Two
+   fixed bands at the edges carry that colour; site.js gives each the colour of the page under it,
+   and Safari follows with a short fade. A band is 16 px of padding with its background clipped to
+   the empty content box, so it paints nothing and the page shows through, but Safari still takes
+   its colour. Tried and not taken: 8 px (read once only), 4 px and 1 px, opacity 0 or .01,
+   clip-path. Only on iOS and iPadOS (-webkit-touch-callout exists only there). */
+.edge-tint { display: none; }
+@supports (-webkit-touch-callout: none) {
+  .edge-tint {
+    display: block; position: fixed; left: 0; right: 0; z-index: 30; pointer-events: none;
+    height: 0; padding-top: 16px; background-clip: content-box; background-color: var(--ground);
+  }
+  .edge-tint[data-edge="top"] { top: 0; }
+  .edge-tint[data-edge="bottom"] { bottom: 0; }
+  html[data-page="home"] .edge-tint { background-color: var(--sea); }   /* the top of the home page, before site.js */
+}
+
 /* ---------------------------------------------------------------- page transitions
    The menu pages move like tabs. The header holds still. The line under the current page glides
    to the new one. The colour block of the page header stays where it is and takes the new
@@ -853,9 +876,8 @@ a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
 .page-hero-e { view-transition-name: big-e; }
 html.vt-e .home-e { visibility: visible; view-transition-name: big-e; }
 html.vt-e .eye-e { visibility: hidden; }
-/* the eye goes with the e (.home-e carries it): the hole in the sea stays sea meanwhile. An image,
-   not a background colour, so Safari on iOS keeps its bars in the colour beyond (see "the zoom"; with
-   a colour they turned sea after every way home, iOS 27.2 simulator, 13 Dec) */
+/* the eye goes with the e (.home-e carries it): the hole in the sea stays sea meanwhile (an image,
+   like the sea of the zoom) */
 html.vt-e .eye.scene-on .eye-front, html.vt-e .eye-front { background: linear-gradient(var(--sea), var(--sea)); }
 html.vt-e .eye.scene-on .eye-zoomer, html.vt-e .eye.scene-on .eye-beyond { visibility: hidden; }
 /* arriving home through a transition, the header is there at once instead of fading in */

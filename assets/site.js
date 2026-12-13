@@ -451,6 +451,65 @@
     });
   });
 
+  /* ------------------------------------------------------------ the bars of Safari on iOS */
+  // Each band (see "the bars of Safari on iOS" in site.css) takes the colour of the page under it
+  // (it paints nothing itself): at three points along it, the first element with a colour of its own (its
+  // background colour, or --tint for a layer painted with an image: the sea of the zoom); the
+  // colour most of them show, the middle one if all differ. Safari fades its bars to a new colour,
+  // so while the page scrolls a look every tenth of a second is enough, and one more at rest.
+  const bands = [...document.querySelectorAll('.edge-tint')].filter((b) => getComputedStyle(b).display !== 'none');
+  if (bands.length && document.elementsFromPoint) {
+    const rgb = (c) => {
+      const h = /^#([0-9a-f]{6})$/i.exec(c);
+      return h ? `rgb(${[0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16)).join(', ')})` : c;
+    };
+    const solid = (c) => {
+      if (!c || c === 'transparent') return false;
+      const m = /^rgba?\(([^)]*)\)$/.exec(c);
+      if (!m) return true;
+      const a = m[1].split(/[\s,/]+/).filter(Boolean)[3];
+      return a === undefined || parseFloat(a) >= 0.9;
+    };
+    const colourAt = (x, y) => {
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (el.classList.contains('edge-tint')) continue;
+        const cs = getComputedStyle(el);
+        const t = cs.getPropertyValue('--tint').trim();
+        if (t) return rgb(t);
+        if (solid(cs.backgroundColor)) return cs.backgroundColor;
+      }
+      return null;
+    };
+    const paintBands = () => {
+      for (const b of bands) {
+        const r = b.getBoundingClientRect(), y = r.top + r.height / 2;
+        const votes = new Map();
+        let best = null, most = 0;
+        for (const f of [0.5, 0.2, 0.8]) {
+          const c = colourAt(innerWidth * f, y);
+          if (!c) continue;
+          const v = (votes.get(c) || 0) + 1;
+          votes.set(c, v);
+          if (v > most) { most = v; best = c; }
+        }
+        if (best && best !== b.dataset.tint) { b.dataset.tint = best; b.style.backgroundColor = best; }
+      }
+    };
+    let tintTimer = 0, lastTint = 0;
+    const tint = () => {
+      if (tintTimer) return;
+      tintTimer = setTimeout(() => { tintTimer = 0; lastTint = performance.now(); paintBands(); }, Math.max(0, 100 - (performance.now() - lastTint)));
+    };
+    paintBands();
+    addEventListener('scroll', tint, { passive: true });
+    if (hasScrollEnd) addEventListener('scrollend', tint, { passive: true });
+    addEventListener('resize', tint);
+    addEventListener('load', tint);
+    addEventListener('pageshow', tint);
+    // a colour or theme from the panel (or the system): the page has its new colours at once
+    new MutationObserver(tint).observe(d, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  }
+
   if (!reduceMQ.matches) start();
   reduceMQ.addEventListener('change', () => { if (reduceMQ.matches) stop(); else start(); });
   // The system switching light and dark fades too, unless a theme was picked in the panel. The
