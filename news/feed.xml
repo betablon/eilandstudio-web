@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
+<title>Eiland Studio: News</title>
+<subtitle>Updates to my apps, previews of what’s coming and notes on how things are built.</subtitle>
+<link rel="self" type="application/atom+xml" href="https://eilandstudio.com/news/feed.xml"/>
+<link rel="alternate" type="text/html" href="https://eilandstudio.com/news/"/>
+<id>https://eilandstudio.com/news/</id>
+<updated>2026-12-13T09:00:00+01:00</updated>
+<author><name>David Cox</name><uri>https://eilandstudio.com/about/</uri></author>
+<icon>https://eilandstudio.com/assets/icons/icon-512.png</icon>
+<entry>
+<title>MusicDrops 2.1: tour dates and ticket sales</title>
+<link rel="alternate" type="text/html" href="https://eilandstudio.com/news/musicdrops-2-1/"/>
+<id>tag:eilandstudio.com,2026-12-13:/news/musicdrops-2-1/</id>
+<published>2026-12-13T09:00:00+01:00</published>
+<updated>2026-12-13T09:00:00+01:00</updated>
+<category term="update" label="Update"/>
+<category term="musicdrops" label="MusicDrops"/>
+<summary>MusicDrops now shows concerts by the artists you follow, and can tell you about new dates and ticket sales.</summary>
+<content type="html">&lt;p&gt;&lt;img src="https://eilandstudio.com/assets/img/apps/musicdrops-timeline-640.webp" alt="MusicDrops on iPhone: new releases from followed artists" width="320"&gt;&lt;/p&gt;&lt;p&gt;&lt;img src="https://eilandstudio.com/assets/img/apps/musicdrops-following-640.webp" alt="MusicDrops on iPhone: Following, with artists on tour, dates just announced and the shows coming up" width="320"&gt;&lt;/p&gt;&lt;p&gt;MusicDrops 2.1 has been on the App Store since 8 December. Until now the app told you when the artists you follow release new music. Now it also tells you when they go on tour.&lt;/p&gt;
+&lt;h2 id="what-s-new"&gt;What’s new&lt;/h2&gt;
+&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Tour dates.&lt;/strong&gt; Artist pages list upcoming dates grouped by tour, with when tickets go on sale.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;On tour in Following.&lt;/strong&gt; The Following tab shows who’s on tour, with each artist’s next show and the dates announced in the last 30 days.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Ticket sales.&lt;/strong&gt; You can see which sales start this week, presales included, and set up to two reminders for each sale.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Alerts.&lt;/strong&gt; If you want them, the app tells you about new dates, new ticket sales, and cancelled or moved shows. They’re off until you switch them on, and you can switch them off for single artists. When three or more artists have news at the same time, you get one alert for all of them.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Countries.&lt;/strong&gt; In Settings › Concerts you pick countries or whole continents. In the United States, Canada, Mexico and Australia you can also pick states.&lt;/li&gt;&lt;/ul&gt;
+&lt;h2 id="good-to-know"&gt;Good to know&lt;/h2&gt;
+&lt;p&gt;Concerts are free on every plan, including the free one. The dates come from Ticketmaster only, so shows sold only through other ticket sellers aren’t listed.&lt;/p&gt;
+&lt;p&gt;How the app gets the dates without knowing where you are is something I’ll explain in a separate post in a few weeks.&lt;/p&gt;
+&lt;p&gt;MusicDrops 2.1 runs on iPhone, iPad and iPhone Duo with iOS 26.1 or later. No account, and no Apple Music subscription needed.&lt;/p&gt;&lt;p&gt;&lt;small&gt;Artist photos and cover art in the screenshots belong to their owners. Ticketmaster is a trademark of its owner; MusicDrops is not affiliated with Ticketmaster.&lt;/small&gt;&lt;/p&gt;</content>
+</entry>
+</feed>

@@ -1,0 +1,937 @@
+/* Eiland Studio, prototype stylesheet.
+   Order: fonts · tokens · base · header · prefs · home scenes · subpages · footer · motion.
+   The static layout is the default (no JS, reduced motion, short screens). Scroll scenes
+   switch on per section through .scene-on, set by site.js. Only transform and opacity move. */
+
+/* ---------------------------------------------------------------- fonts */
+@font-face {
+  font-family: Jost;
+  src: url("/assets/fonts/jost-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+/* Arial scaled to Jost's width and vertical metrics, so the swap moves nothing. */
+@font-face {
+  font-family: "Jost fallback";
+  src: local("Arial"), local("ArialMT"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 96.84%;
+  ascent-override: 110.5%;
+  descent-override: 38.73%;
+  line-gap-override: 0%;
+}
+
+/* ---------------------------------------------------------------- tokens */
+:root {
+  color-scheme: light dark;
+  --sea: #1D3A35;
+  --creme: #F3EDE2;
+  --sand: #E2D4BE;
+  --night: #0F1917;
+
+  /* seasons: --accent is the ground, --accent-ink the text on it (approved pairs only) */
+  --accent: #7A1F22;
+  --accent-ink: var(--creme);
+  --accent-tile-e: var(--sea);       /* the e in the tile, on the season colour: approved lockups only */
+
+  --ground: light-dark(var(--creme), var(--night));
+  --ink: light-dark(var(--sea), var(--creme));
+  --tile-e: light-dark(var(--creme), var(--sea));
+
+  --font: Jost, "Jost fallback", system-ui, sans-serif;
+  --gutter: clamp(20px, 5vw, 72px);
+  --max: 1360px;
+  --section: clamp(96px, 12vw, 184px);
+  --split-gap: clamp(28px, 5vw, 80px);   /* the column gap of .split; the footer uses it too (round 6) */
+  --ease-out: cubic-bezier(.16, .84, .24, 1);
+  --ease-io: cubic-bezier(.7, 0, .3, 1);
+  --stage-h: 100vh;
+}
+@supports (height: 100dvh) { :root { --stage-h: 100dvh; } }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+.season-spring { --accent: #A7B49C; --accent-ink: var(--sea);   --accent-tile-e: var(--creme); } /* 5.7:1 */
+.season-summer { --accent: #C4918A; --accent-ink: var(--sea);   --accent-tile-e: var(--creme); } /* 4.5:1 */
+.season-autumn { --accent: #8A5A3C; --accent-ink: var(--creme); --accent-tile-e: var(--sea); }   /* 5.0:1 */
+.season-winter { --accent: #7A1F22; --accent-ink: var(--creme); --accent-tile-e: var(--sea); }   /* 8.8:1 */
+
+/* grounds; hairlines are derived per ground and never carry text */
+:root, .on-sea, .on-accent {
+  --hair: color-mix(in srgb, var(--ink) 16%, transparent);
+  --hair-strong: color-mix(in srgb, var(--ink) 34%, transparent);
+}
+.on-sea { --ground: var(--sea); --ink: var(--creme); --tile-e: var(--sea); }
+.on-accent { --ground: var(--accent); --ink: var(--accent-ink); --tile-e: var(--accent-tile-e); }
+.on-sea, .on-accent { background: var(--ground); color: var(--ink); }
+
+/* ---------------------------------------------------------------- base */
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--ground);
+  color: var(--ink);
+  scroll-padding-top: 24px;
+}
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 1.125rem;
+  font-weight: 420;
+  line-height: 1.55;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+img, svg { display: block; max-width: 100%; }
+figure { margin: 0; }
+h1, h2, h3 { margin: 0; font-weight: inherit; }
+p { margin: 0 0 1em; }
+p:last-child { margin-bottom: 0; }
+ul, ol { margin: 0; padding: 0; }
+button { font: inherit; color: inherit; }
+::selection { background: var(--ink); color: var(--ground); }
+main:focus { outline: none; }
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 3px; }
+
+.wrap { width: min(100% - 2 * var(--gutter), var(--max)); margin-inline: auto; }
+.vh {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.skip {
+  position: absolute; left: 12px; top: 12px; z-index: 100;
+  background: var(--ink); color: var(--ground);
+  padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 500;
+  transform: translateY(-160%);
+}
+.skip:focus { transform: none; }
+
+/* type */
+.label {
+  font-size: .8125rem; font-weight: 540; line-height: 1.2;
+  letter-spacing: .09em; text-transform: uppercase;
+  margin: 0 0 1.4rem;
+}
+.display {
+  font-size: clamp(2.3rem, 1.15rem + 4.3vw, 5.9rem);
+  font-weight: 360; line-height: 1.0; letter-spacing: -.03em;
+  text-wrap: balance;
+}
+.h2 {
+  font-size: clamp(1.75rem, 1.25rem + 1.7vw, 2.75rem);
+  font-weight: 400; line-height: 1.08; letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.lede {
+  font-size: clamp(1.2rem, 1.03rem + .62vw, 1.6rem);
+  font-weight: 380; line-height: 1.42; letter-spacing: -.006em;
+  text-wrap: pretty;
+}
+.note { font-size: 1rem; text-wrap: pretty; }
+.ph { border-bottom: 1.5px dotted currentColor; padding-inline: .08em; }
+
+.arw { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: square; }
+.arw-ext { width: .78em; height: .78em; }
+.link-arrow {
+  display: inline-flex; align-items: center; gap: .55em;
+  font-weight: 480; text-decoration: none;
+  padding-bottom: 5px; border-bottom: 1.5px solid currentColor;
+}
+.link-arrow .arw { transition: transform .35s var(--ease-out); }
+.link-arrow:hover .arw { transform: translateX(4px); }
+.more { margin-top: clamp(40px, 5vw, 72px); }
+
+/* swatches (season and theme indicators, drawn as small tiles) */
+.sw {
+  display: inline-block; flex: none; width: 18px; height: 18px; border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--hair-strong);
+}
+.sw-current { background: var(--accent); }
+.sw-spring { background: #A7B49C; }
+.sw-summer { background: #C4918A; }
+.sw-autumn { background: #8A5A3C; }
+.sw-winter { background: #7A1F22; }
+.sw-auto { background: conic-gradient(#A7B49C 0 25%, #C4918A 0 50%, #8A5A3C 0 75%, #7A1F22 0); }
+.sw-light { background: var(--creme); }
+.sw-dark { background: var(--night); }
+.sw-system { background: linear-gradient(135deg, var(--creme) 50%, var(--night) 50%); }
+
+/* ---------------------------------------------------------------- header */
+.site-header { position: relative; z-index: 20; background: var(--ground); }
+.site-header--overlay { position: absolute; inset: 0 0 auto; }
+.site-header.site-header--overlay { background: none; }   /* over the e: colours from on-sea, no band */
+.header-row {
+  display: flex; align-items: center; flex-wrap: wrap;
+  column-gap: clamp(16px, 3vw, 44px); row-gap: 10px;
+  padding-block: clamp(16px, 2.1vw, 28px);
+}
+.brand { display: block; color: var(--ink); margin-right: auto; border-radius: 4px; }
+.lockup { height: clamp(25px, 12px + 1.3vw, 31px); width: auto; }
+.lk-tile, .lk-wm { fill: currentColor; }
+.lk-e { fill: var(--tile-e); }
+.nav ul { display: flex; gap: clamp(16px, 2.1vw, 30px); list-style: none; }
+.nav a {
+  position: relative; display: block; padding-block: 6px;
+  font-size: 1rem; font-weight: 460; text-decoration: none;
+}
+.nav a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 1.5px;
+  background: currentColor; transform: scaleX(0); transform-origin: 0 50%;
+  transition: transform .4s var(--ease-out);
+}
+.nav a:hover::after { transform: scaleX(1); }
+/* the current page has its own line, shared from page to page (see "page transitions") */
+.nav a[aria-current]::after { display: none; }   /* "page", or "true" for News on a post */
+.nav-line { position: absolute; left: 0; right: 0; bottom: 2px; height: 1.5px; background: currentColor; }
+.nav-lang a { font-weight: 540; letter-spacing: .04em; }
+.prefs-btn {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 7px 14px 7px 8px; border-radius: 999px; cursor: pointer;
+  background: transparent; border: 1px solid var(--hair-strong);
+  font-size: .9375rem; font-weight: 460; line-height: 1;
+}
+.prefs-btn:hover { border-color: currentColor; }
+.prefs-btn .sw { width: 16px; height: 16px; border-radius: 5px; }
+html:not(.js) .prefs-btn, html:not(.js) .prefs { display: none; }
+
+@media (max-width: 719px) {
+  .nav { order: 3; width: 100%; }
+  .nav ul { justify-content: space-between; gap: 12px; }
+  .nav a { font-size: .9375rem; }
+}
+/* Phones (round 6, owner): the language joins the Colour panel, so the menu row holds the four
+   pages only. The button shows the season swatch and the current language (EN, DE), which fits
+   next to the logo from 360 px (at 320 it sits under the logo); its name for screen readers is "Language and colour". The panel
+   gets a Language group and that title, and opens right under the button. Without JavaScript there
+   is no panel: the language link stays in the menu row (and in the footer). */
+.prefs-btn-lang, .prefs-lang, .prefs-title-menu { display: none; }
+@media (max-width: 719px) {
+  .js .nav-lang { display: none; }
+  .prefs-btn { padding-right: 12px; }
+  .prefs-btn-word { display: none; }
+  .prefs-btn-lang { display: inline; font-weight: 540; letter-spacing: .04em; }
+  .prefs { top: 56px; width: calc(100vw - 2 * var(--gutter)); max-height: calc(100vh - 72px); }
+  .prefs-lang { display: block; padding: 12px 0 6px; }
+  .prefs .prefs-lang + fieldset { border-top: 1px solid var(--hair); }
+  .prefs-title-colour { display: none; }
+  .prefs-title-menu { display: inline; }
+}
+
+/* ---------------------------------------------------------------- prefs popover */
+.prefs {
+  position: fixed; inset: auto; top: 76px; right: var(--gutter); margin: 0;
+  width: min(330px, calc(100vw - 2 * var(--gutter)));
+  max-height: calc(100vh - 96px); overflow: auto;
+  padding: 18px 18px 16px; border: 1px solid var(--hair-strong); border-radius: 20px;
+  background: var(--ground); color: var(--ink);
+  box-shadow: 0 24px 60px -24px rgb(15 25 23 / .38);
+}
+.prefs:popover-open { animation: pop .28s var(--ease-out); }
+@keyframes pop { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.prefs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.prefs-head .label { margin: 0; }
+.prefs-close {
+  background: none; border: 0; padding: 6px 2px; cursor: pointer;
+  font-size: .9375rem; text-decoration: underline; text-underline-offset: .2em;
+  text-decoration-color: var(--hair-strong);
+}
+.prefs fieldset { border: 0; margin: 0; padding: 12px 0 6px; }
+.prefs fieldset + fieldset { border-top: 1px solid var(--hair); }
+.prefs legend, .prefs-legend { padding: 0; font-size: .875rem; font-weight: 540; margin: 0 0 6px; }
+.opt {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  padding: 7px 10px; margin-inline: -10px; border-radius: 10px; cursor: pointer;
+  font-size: 1rem;
+}
+.opt:hover { background: var(--hair); }
+.opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.opt:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: -2px; }
+.opt:has(input:checked) { background: var(--hair); font-weight: 540; }
+.opt input:checked + .sw { box-shadow: 0 0 0 2px var(--ground), 0 0 0 3.5px currentColor; }
+.opt-sub { font-weight: 420; }
+/* the language rows (phones): a link to the other language, the current one marked like a checked option */
+a.opt { text-decoration: none; }
+a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
+.opt[aria-current] { background: var(--hair); font-weight: 540; cursor: default; }
+.sw-lang { background: transparent; }
+.opt[aria-current] .sw-lang { background: currentColor; box-shadow: 0 0 0 2px var(--ground), 0 0 0 3.5px currentColor; }
+.prefs-note { font-size: .875rem; line-height: 1.45; margin: 8px 0 0; padding-top: 12px; border-top: 1px solid var(--hair); }
+
+/* ---------------------------------------------------------------- home: intro (the e, the name of the studio, my name) */
+.stage { position: relative; }
+.hero-brand { margin: 0; color: var(--ink); }
+.hero-lockup { display: block; width: min(76%, 1000px); height: auto; margin-inline: auto; overflow: hidden; }
+.hero-lockup--s { display: none; }
+@media (max-width: 599px) {
+  .hero-lockup--h { display: none; }
+  .hero-lockup--s { display: block; }
+}
+.intro-about { text-align: center; padding-block: clamp(96px, 18vh, 220px) var(--section); }
+.eye.scene-on + .intro-about { padding-top: 0; }   /* the stage below the logo is the gap */
+.hero-name {
+  margin: 0; font-size: clamp(1.375rem, 1.05rem + 1.1vw, 2.125rem);
+  font-weight: 400; line-height: 1.1; letter-spacing: -.02em;
+}
+.hero-bio { max-width: 34ch; margin: 14px auto 0; font-size: clamp(1.0625rem, 1rem + .25vw, 1.1875rem); line-height: 1.5; }
+.hero-mail { margin: 18px 0 0; }
+.mail-link { font-weight: 500; }
+
+/* ---------------------------------------------------------------- home: the e and its eye */
+:root { --eye-box: min(74vmin, 760px); }
+.eye-front {
+  position: relative; overflow: clip;
+  height: 100vh; height: 100svh; min-height: 420px;
+  background: var(--accent);           /* seen through the eye */
+}
+.eye-svg {
+  position: absolute; left: 50%; top: 50%;
+  width: var(--eye-box); height: var(--eye-box);
+  margin: calc(var(--eye-box) / -2) 0 0 calc(var(--eye-box) / -2);
+  overflow: visible;
+}
+.eye-zoom { transform: translate(66px, 96px) scale(2.2) translate(-50px, -50px); }   /* top of the e clears the header */
+@media (max-width: 719px) { .eye-zoom { transform: translate(62px, 54px) scale(1.55) translate(-50px, -50px); } }
+.eye-surround { fill: var(--sea); }
+.eye-e { fill: var(--creme); }
+/* The same e as one piece, for page transitions only (see there): it lies exactly over the e of
+   the zoom at rest. The numbers come from .eye-zoom: the glyph box (14..86) at scale z0 about the
+   point q0, in a box of --eye-box for 72 units. Desktop: z0 2.2, q0 (66, 96); phone: 1.55, (62, 54). */
+.home-e {
+  position: absolute; visibility: hidden; pointer-events: none; fill: var(--creme); max-width: none;
+  width: calc(var(--eye-box) * 2.2); height: calc(var(--eye-box) * 2.2);
+  left: calc(50% - var(--eye-box) * 63.2 / 72); top: calc(50% - var(--eye-box) * 33.2 / 72);
+}
+@media (max-width: 719px) {
+  .home-e { width: calc(var(--eye-box) * 1.55); height: calc(var(--eye-box) * 1.55); left: calc(50% - var(--eye-box) * 43.8 / 72); top: calc(50% - var(--eye-box) * 51.8 / 72); }
+}
+.eye-beyond { background: var(--accent); color: var(--accent-ink); }
+.eye-beyond-inner { padding-block: clamp(96px, 18vh, 220px) 0; }
+
+/* ---------------------------------------------------------------- services and steps (Websites page) */
+.services { list-style: none; border-top: 1px solid var(--hair-strong); }
+.service {
+  display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 8px 32px; align-items: baseline;
+  padding-block: clamp(22px, 2.6vw, 38px);
+  border-bottom: 1px solid var(--hair-strong);
+}
+.service-name { font-size: clamp(1.6rem, 1.1rem + 1.6vw, 2.6rem); font-weight: 380; letter-spacing: -.022em; line-height: 1.1; }
+.service-text { margin: 0; max-width: 40ch; }
+@media (max-width: 759px) {
+  .service { grid-template-columns: 1fr; }
+}
+
+.steps { margin-top: clamp(72px, 9vw, 132px); }
+.steps:first-child { margin-top: 0; }   /* round 6: on the Websites page the steps open their band, whose padding is the gap */
+.steps-list {
+  position: relative; list-style: none;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px;
+  padding-top: 34px;
+}
+.steps-list::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px;
+  background: currentColor; transform-origin: 0 50%; transform: scaleX(var(--p, 1));
+}
+.steps-list li { position: relative; display: grid; gap: 6px; align-content: start; }
+.steps-list li::before {
+  content: ""; position: absolute; left: 0; top: -34px; width: 16px; height: 16px; border-radius: 4.5px;
+  background: currentColor;
+  transform: scale(clamp(0, (var(--p, 1) - var(--at, 0)) * 14, 1));
+}
+.step-n { font-size: .875rem; font-weight: 540; font-variant-numeric: tabular-nums; }
+.step-name { font-size: clamp(1.25rem, 1.1rem + .5vw, 1.55rem); font-weight: 460; letter-spacing: -.012em; line-height: 1.2; }
+.step-text { font-size: 1rem; max-width: 26ch; -webkit-hyphens: auto; hyphens: auto; }   /* "Datenschutzerklärung." is wider than a step at 768 */
+@media (max-width: 759px) {
+  .steps-list { grid-template-columns: 1fr; gap: 26px; padding: 0 0 0 38px; }
+  .steps-list::before { left: 7px; right: auto; top: 6px; bottom: 6px; width: 2px; height: auto; transform-origin: 50% 0; transform: scaleY(var(--p, 1)); }
+  .steps-list li::before { left: -38px; top: 4px; }
+}
+
+/* ---------------------------------------------------------------- the apps: one showcase each (home and Apps page)
+   The studio frame stays sea green and creme: name, words and links sit on the page ground.
+   The app's own colour (its icon's, --app) fills only the panel the screens rise out of. */
+.apps-home { padding-top: var(--section); }
+.apps-head { margin-bottom: clamp(16px, 3vw, 48px); }
+.apps-head .display { max-width: 14ch; margin-bottom: clamp(16px, 2vw, 24px); }
+.apps-head .note { max-width: 40ch; }
+.apps-page { padding-block: clamp(24px, 4vw, 64px) clamp(48px, 6vw, 96px); }
+
+.show { padding-block: clamp(40px, 5.5vw, 88px); }
+.show-inner { display: grid; gap: clamp(28px, 4vw, 56px); align-items: center; }
+@media (min-width: 900px) {
+  .show-inner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .show--flip .show-inner { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .show--flip .show-text { order: 2; }
+}
+.show-id { display: flex; align-items: center; gap: 16px; min-height: 64px; }
+.app-icon { width: 64px; height: 64px; border-radius: 22.4%; }   /* 13 Dec: no hairline ring (owner) */
+.tag {
+  font-size: .75rem; font-weight: 560; letter-spacing: .07em; text-transform: uppercase;
+  padding: 4px 8px; border-radius: 6px; border: 1px solid var(--hair-strong);
+}
+.show-name {
+  margin: clamp(18px, 2vw, 28px) 0 clamp(12px, 1.4vw, 20px);
+  font-size: clamp(2.6rem, 1.3rem + 4.2vw, 5.6rem);
+  font-weight: 360; line-height: 1; letter-spacing: -.03em;
+}
+.show-text .lede { max-width: 24ch; }
+.app-links { display: flex; flex-wrap: wrap; gap: 10px clamp(14px, 1.6vw, 22px); margin-top: clamp(22px, 2.6vw, 34px); }   /* round 6: 1.6vw keeps MusicDrops' three links on one row at 1024 */
+.app-links a { display: inline-flex; align-items: center; gap: .35em; font-weight: 480; }
+
+/* the panel: three screens in the app's colour, the middle one in front, all cut off at the bottom */
+.show-panel {
+  position: relative; overflow: clip; isolation: isolate;
+  aspect-ratio: 4 / 5; border-radius: clamp(22px, 2.6vw, 40px);
+  background: var(--app);
+}
+@media (min-width: 600px) { .show-panel { aspect-ratio: 5 / 4; } }
+.show-phones { list-style: none; }
+.sp { position: absolute; top: var(--y); left: var(--x); width: var(--w); }
+.sp-m { --w: 48%; --x: 26%; --y: 17%; z-index: 2; }
+.sp-l { --w: 38%; --x: 2%;  --y: 34%; }
+.sp-r { --w: 38%; --x: 60%; --y: 34%; }
+@media (min-width: 600px) {
+  .sp-m { --w: 35%; --x: 32.5%; --y: 13%; }
+  .sp-l { --w: 30%; --x: 8%;  --y: 29%; }
+  .sp-r { --w: 30%; --x: 62%; --y: 29%; }
+}
+/* 13 Dec: the frame wraps the whole screenshot. It used to have the screenshot's own ratio with the
+   border inside it, so object-fit: cover cut about 2.5% off the screenshot's sides. */
+.phone {
+  position: relative; width: 100%; padding: 2.3%;
+  border-radius: 13.6% / 6.26%; background: var(--night);
+  box-shadow: 0 30px 60px -30px rgb(15 25 23 / .5);
+}
+.phone img { display: block; width: 100%; height: auto; aspect-ratio: 640 / 1391; object-fit: cover; border-radius: 11.6% / 5.34%; }
+
+/* a client website: the desktop page in a plain window, the phone page in front, cut off like the apps */
+.show-site .show-panel { aspect-ratio: 5 / 4; }   /* a website is landscape: no tall panel on phones */
+.sp-win { --w: 86%; --x: 4%; --y: 8%; }
+.sp-ph  { --w: 36%; --x: 60%; --y: 38%; z-index: 2; }
+@media (min-width: 600px) {
+  .sp-win { --w: 78%; --x: 5%;  --y: 10%; }
+  .sp-ph  { --w: 26%; --x: 68%; --y: 36%; }
+}
+.browser {
+  overflow: clip; border-radius: clamp(6px, .9vw, 12px);
+  background: #fff; color: var(--sea);
+  box-shadow: 0 0 0 1px rgb(15 25 23 / .08), 0 30px 60px -30px rgb(15 25 23 / .5);
+}
+.browser-bar {
+  display: grid; place-items: center; height: clamp(16px, 1.9vw, 26px);
+  background: var(--creme); border-bottom: 1px solid rgb(29 58 53 / .1);
+  font-size: clamp(7px, .72vw, 11px); font-weight: 460; letter-spacing: .01em; line-height: 1;
+}
+.browser img { width: 100%; height: auto; aspect-ratio: 1600 / 1000; }
+
+/* ---------------------------------------------------------------- home: studio, press, websites */
+.name-statement { max-width: 17ch; }
+.name-text { max-width: 42ch; margin-top: clamp(28px, 3.6vw, 52px); }
+.studio .display { font-size: clamp(2.1rem, 1.1rem + 3.4vw, 4.6rem); }
+@media (max-width: 859px) { .studio .portrait-ph { max-width: 240px; } }
+.sites-home { padding-top: clamp(56px, 7vw, 112px); }
+.sites-head { border-top: 1px solid var(--hair); padding-top: clamp(48px, 6vw, 88px); }
+.sites-head .lede { max-width: 36ch; }
+.sites-head .more { margin-top: clamp(24px, 3vw, 40px); }
+.sites-page { padding-block: clamp(24px, 4vw, 64px); }
+
+/* ---------------------------------------------------------------- contact and cta */
+.contact, .cta { position: relative; overflow: clip; display: flow-root; } /* flow-root: keeps the e's negative margin inside (clip alone lets it collapse through) */
+.contact { padding-block: var(--section) 0; }
+.contact-inner { position: relative; z-index: 1; }
+.big-mail-wrap { margin: 0 0 18px; }
+.big-mail {
+  display: inline-block; font-size: clamp(1.7rem, 7.35vw, 8.4rem);
+  font-weight: 300; line-height: 1.04; letter-spacing: -.038em;
+  text-decoration: none; overflow-wrap: anywhere;
+  background: linear-gradient(currentColor 0 0) 0 100% / 100% 2px no-repeat;
+  padding-bottom: .06em;
+}
+.big-mail--sm { font-size: clamp(1.6rem, 5.2vw, 5.4rem); }
+.contact-e { width: min(64vw, 720px); margin: clamp(24px, 4vw, 48px) 0 0 auto; color: var(--ink); }
+.contact-e svg { width: 100%; height: auto; margin-bottom: -34%; }
+.contact-e path { fill: currentColor; }
+@media (min-width: 900px) {
+  .contact { display: grid; }
+  .contact-inner, .contact-e { grid-area: 1 / 1; }
+  .contact-e { align-self: end; width: min(46vw, 700px); margin: 0 calc(-1 * var(--gutter) + 2vw) 0 auto; }
+  /* the e shows 0.66 of its width above the section's bottom (the svg's -34% margin; the viewBox
+     is cropped to the glyph): keep the mail address clear of it */
+  .contact-inner { padding-bottom: calc(min(46vw, 700px) * .66 + clamp(32px, 4vw, 64px)); }
+}
+.cta { padding-block: var(--section) 0; }
+.cta-inner .h2 { margin-bottom: clamp(20px, 3vw, 40px); max-width: 22ch; }
+.cta .contact-e { width: min(52vw, 560px); }
+/* 13 Dec: an invitation line above the address (home contact, About, Websites) */
+.contact-text, .cta-text { max-width: 42ch; margin: 0 0 clamp(20px, 3vw, 40px); }
+.contact-main .label + .contact-text { margin-top: clamp(14px, 1.8vw, 22px); }
+.cta-inner .h2:has(+ .cta-text) { margin-bottom: clamp(12px, 1.6vw, 20px); }
+
+/* ---------------------------------------------------------------- subpages */
+.page-hero {
+  position: relative; overflow: clip;
+  min-height: clamp(380px, 64svh, 680px);
+  display: grid; align-content: end;
+  padding-block: clamp(120px, 14vw, 200px) clamp(56px, 7vw, 100px);
+}
+.page-hero--compact { min-height: clamp(260px, 40svh, 420px); }
+.page-hero-inner { position: relative; z-index: 1; }
+.page-title { max-width: 13ch; }
+.page-hero .lede { max-width: 34ch; margin-top: clamp(18px, 2vw, 28px); }
+.page-hero-e {
+  position: absolute; z-index: 0; right: calc(-1 * clamp(40px, 9vw, 150px)); top: calc(-1 * clamp(70px, 12vw, 190px));
+  width: clamp(240px, 44vw, 660px); color: var(--ink);
+}
+.page-hero-e path { fill: currentColor; }
+.page-hero-e .mark-eye, .home-e .mark-eye { fill: var(--accent); }   /* the eye of the e: invisible on the page header, see "page transitions" */
+.page-hero--compact .page-hero-e { width: clamp(200px, 30vw, 440px); }
+@media (max-width: 719px) {
+  .page-hero { padding-top: 168px; }
+  .page-hero-e { width: 58vw; top: -10vw; right: -16vw; }
+}
+
+.band { padding-block: clamp(64px, 8vw, 124px); }
+.band--line { border-top: 1px solid var(--hair); }
+.split { display: grid; gap: 28px var(--split-gap); }
+@media (min-width: 860px) { .split { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+.split .note { margin-top: 14px; max-width: 28ch; }
+
+.checklist { list-style: none; border-top: 1px solid var(--hair-strong); }
+.checklist li {
+  display: flex; gap: 18px; align-items: baseline;
+  padding-block: 18px; border-bottom: 1px solid var(--hair-strong);
+  font-size: clamp(1.2rem, 1.05rem + .55vw, 1.55rem); font-weight: 400; letter-spacing: -.01em;
+}
+.checklist li::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 3px; background: currentColor; transform: translateY(-.1em); }
+
+.facts { margin: 0; border-top: 1px solid var(--hair-strong); }
+.facts > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 16px; padding-block: 16px; border-bottom: 1px solid var(--hair-strong); }
+.facts dt { font-weight: 540; }
+.facts dd { margin: 0; }
+@media (max-width: 379px) { .facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }   /* round 6: "Languages" is wider than the label column at 320 */
+
+.linklist { list-style: none; border-top: 1px solid var(--hair-strong); }
+.linklist a {
+  display: flex; align-items: center; gap: 16px; padding-block: 20px;
+  border-bottom: 1px solid var(--hair-strong); text-decoration: none;
+  font-size: clamp(1.3rem, 1.1rem + .7vw, 1.75rem); font-weight: 420;
+}
+.linklist a span { margin-left: auto; font-size: 1rem; }
+.linklist a:hover span { text-decoration: underline; }
+@media (max-width: 379px) {   /* round 6: "MusicDrops  musicdrops.app/press ↗" is wider than a 320 px screen */
+  .linklist a { flex-wrap: wrap; row-gap: 2px; }
+  .linklist a .arw { margin-left: auto; }
+  .linklist a span { order: 3; flex-basis: 100%; margin-left: 0; }
+}
+
+.logo-grid { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 560px) { .logo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* round 6: four files, two by two (was three and one) */
+.logo-dl {
+  display: grid; gap: 14px; padding: 18px; border-radius: 16px; text-decoration: none;
+  background: var(--creme); color: var(--sea); box-shadow: inset 0 0 0 1px var(--hair-strong);
+}
+.logo-dl--dark { background: var(--sea); color: var(--creme); }
+.logo-dl:hover { box-shadow: inset 0 0 0 1.5px currentColor; }
+.logo-dl:hover small { text-decoration: underline; text-underline-offset: .2em; }
+.logo-dl img { height: 72px; width: 100%; object-fit: contain; object-position: left center; }
+.logo-dl span { display: flex; justify-content: space-between; gap: 12px; font-size: .9375rem; font-weight: 460; }
+.logo-dl small { font-size: .75rem; font-weight: 560; letter-spacing: .07em; }
+
+.portrait-ph {
+  aspect-ratio: 4 / 5; max-width: 360px; border-radius: 18px;
+  display: grid; place-items: center; text-align: center;
+  border: 1.5px dashed var(--hair-strong); font-size: 1rem;
+}
+.prose .lede { max-width: 42ch; }   /* no portrait beside it since 13 Dec: same measure as .name-text */
+.prose .lede + .lede { margin-top: 1em; }
+.nf-links { list-style: none; display: grid; gap: 12px; margin: 0 0 clamp(32px, 4vw, 48px); }   /* the 404 page */
+.nf-de { max-width: 60ch; }
+
+.legal > * { max-width: 68ch; }   /* round 6: was .legal { max-width }, which centred the column between the margins */
+.legal h2 { font-size: clamp(1.25rem, 1.15rem + .4vw, 1.5rem); font-weight: 480; letter-spacing: -.01em; margin: 2.1em 0 .5em; }
+.legal h2:first-of-type { margin-top: 1.4em; }
+.draft-note { display: inline-block; padding: 8px 12px; border-radius: 10px; border: 1.5px dashed var(--hair-strong); font-size: 1rem; }
+
+/* ---------------------------------------------------------------- news (draft, 12 Dec)
+   The index, the posts, the home block and the line under each app showcase. Words stay on the
+   page ground or the season colour, in the approved pairs. An app's colour only fills the panel
+   its screens stand in, as in the showcases. Nothing here moves on its own: post text never
+   reveals or animates, so reading starts at once. */
+.tag-draft { border-style: dashed; }
+.post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; font-size: .9375rem; }
+.post-meta time { font-weight: 500; font-variant-numeric: tabular-nums; }
+/* what the post is about: the product's own icon, rounded like an app icon, first in the row of
+   the date and the pills and as tall as a pill (28.6 px); cards, the index, the article */
+.product-icon { flex: none; width: 28px; height: 28px; border-radius: 22.4%; }
+.tile-icon { box-shadow: none; }   /* the studio's tile is drawn: its own shape, no hairline */
+
+/* cards: the home block and "more news", three across on desktop, a list on phones */
+.news-cards { list-style: none; display: grid; column-gap: clamp(24px, 3vw, 48px); }
+@media (min-width: 860px) { .news-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.news-cards > li { border-top: 1px solid var(--hair-strong); }
+@media (max-width: 859px) { .news-cards > li:last-child { border-bottom: 1px solid var(--hair-strong); } }
+.post-card { position: relative; padding-block: clamp(18px, 2.2vw, 30px); }
+.post-card-title {
+  margin: 0 0 10px; font-size: clamp(1.3rem, 1.12rem + .6vw, 1.7rem);
+  font-weight: 420; line-height: 1.18; letter-spacing: -.012em; text-wrap: balance;
+}
+.post-card-title a, .news-lead-title a { text-decoration: none; }
+.post-card-title a::after, .news-lead-title a::after { content: ""; position: absolute; inset: 0; }   /* the whole card is the link */
+.post-card:hover .post-card-title a, .news-lead:hover .news-lead-title a { text-decoration: underline; text-decoration-thickness: 1.5px; text-decoration-color: currentColor; }
+.post-card-sum { margin: 0; font-size: 1rem; max-width: 42ch; }
+.news-more { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; margin-top: clamp(28px, 3.4vw, 48px); }
+.feed-link { font-size: 1rem; font-weight: 460; }
+
+/* home: right after the intro, before the apps */
+.news-home { padding-top: clamp(64px, 8vw, 128px); }
+.news-home-head { margin-bottom: clamp(24px, 3vw, 44px); }
+
+/* under an app's links: its latest post */
+.show-news {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+  max-width: 36ch; margin-top: clamp(20px, 2.2vw, 30px); padding-top: 14px;
+  border-top: 1px solid var(--hair); font-size: 1rem; font-weight: 460;
+}
+.show-news-k { font-size: .75rem; font-weight: 560; letter-spacing: .07em; text-transform: uppercase; }
+
+/* the index: the latest post large, the rest as rows (date and type, then title and summary) */
+.hero-feed { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: clamp(16px, 1.8vw, 24px) 0 0; font-size: 1rem; font-weight: 480; }
+.news-empty { margin: 0; }
+.news-index { padding-block: clamp(48px, 6vw, 96px) clamp(48px, 6vw, 96px); }
+.news-lead { position: relative; display: grid; gap: clamp(24px, 3.4vw, 56px); align-items: center; }
+@media (min-width: 900px) { .news-lead { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.news-lead--text { grid-template-columns: 1fr !important; }
+.news-lead .label { margin-bottom: 1rem; }
+.news-lead-title {
+  margin: 0 0 clamp(14px, 1.6vw, 22px); font-size: clamp(2rem, 1.2rem + 2.6vw, 3.6rem);
+  font-weight: 380; line-height: 1.04; letter-spacing: -.025em; text-wrap: balance;
+}
+.news-lead .lede { max-width: 30ch; }
+.news-lead .pf { margin: 0; }
+.news-earlier { margin: clamp(64px, 8vw, 120px) 0 0; padding-bottom: 1rem; }
+.news-list { list-style: none; }
+.news-list > li { border-top: 1px solid var(--hair-strong); }
+.news-list > li:last-child { border-bottom: 1px solid var(--hair-strong); }
+.news-row { display: grid; gap: 4px clamp(28px, 5vw, 80px); }
+@media (min-width: 860px) { .news-row { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); align-items: baseline; } }
+.news-row .post-meta { margin: 0; }
+
+/* screenshots in a panel of the app's colour, cut off at the bottom like the showcases */
+.pf {
+  position: relative; overflow: clip; isolation: isolate; margin: 0 0 clamp(32px, 4vw, 56px);
+  aspect-ratio: 4 / 3; border-radius: clamp(18px, 2.2vw, 32px); background: var(--app);
+}
+@media (min-width: 600px) { .pf { aspect-ratio: 16 / 10; } }
+.pf-phones { list-style: none; }
+.pf--n1 .pfp-a { --w: 40%; --x: 30%; --y: 10%; }
+.pf--n2 .pfp-a { --w: 42%; --x: 5%;  --y: 10%; z-index: 2; }
+.pf--n2 .pfp-b { --w: 42%; --x: 53%; --y: 18%; }
+@media (min-width: 600px) {
+  .pf--n1 .pfp-a { --w: 30%; --x: 35%; --y: 10%; }
+  .pf--n2 .pfp-a { --w: 29%; --x: 19%; --y: 11%; }
+  .pf--n2 .pfp-b { --w: 29%; --x: 52%; --y: 20%; }
+}
+.pf figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 10px 16px;
+  background: var(--ground); color: var(--ink); font-size: .9375rem;
+}
+
+/* a post: an article page. No colour block: the header (back link, date and type, title, summary)
+   and the text share one reading column in the middle, about 70 characters wide at every size.
+   Screenshot panels and pictures run wider than the text. The grid has a text track and a wider
+   track around it; .post-body repeats the grid, so a picture inside the text can break out too. */
+.article, .post-body {
+  --text: 35em;
+  --wide: 60rem;
+  display: grid;
+  grid-template-columns:
+    [full-start] minmax(var(--gutter), 1fr)
+    [wide-start] minmax(0, calc((var(--wide) - var(--text)) / 2))
+    [text-start] min(var(--text), 100% - 2 * var(--gutter)) [text-end]
+    minmax(0, calc((var(--wide) - var(--text)) / 2)) [wide-end]
+    minmax(var(--gutter), 1fr) [full-end];
+}
+.article {
+  font-size: clamp(1.125rem, 1.03rem + .3vw, 1.3125rem); line-height: 1.6;
+  padding-block: clamp(36px, 6vw, 96px) clamp(64px, 8vw, 124px);
+}
+.article > *, .post-body > * { grid-column: text; }
+.article > .post-body { grid-column: full; }
+.article > .pf, .post-body > .pf, .post-body > .post-pic { grid-column: wide; }
+/* no transition name: a post moves as one page, under the colour block of a menu page */
+.article-head { padding-bottom: clamp(28px, 3.6vw, 52px); }
+.article-back { margin: 0 0 clamp(28px, 4vw, 56px); font-size: 1rem; font-weight: 480; }
+.article-back a { display: inline-flex; align-items: center; gap: .5em; text-decoration: none; }
+.article-back a:hover { text-decoration: underline; }
+.article-meta { margin-bottom: clamp(14px, 1.6vw, 22px); }
+.article-title {
+  font-size: clamp(2.2rem, 1.35rem + 2.9vw, 4.25rem);
+  font-weight: 380; line-height: 1.04; letter-spacing: -.026em; text-wrap: balance;
+}
+.article-dek {
+  margin: clamp(16px, 1.8vw, 26px) 0 0;
+  font-size: clamp(1.2rem, 1.06rem + .5vw, 1.55rem); font-weight: 380; line-height: 1.42; letter-spacing: -.006em;
+  text-wrap: pretty;
+}
+.article-note { justify-self: start; margin-bottom: clamp(24px, 3vw, 40px); font-size: 1rem; }
+.link-back .arw { transform: scaleX(-1); }
+.link-back:hover .arw { transform: scaleX(-1) translateX(4px); }
+.article-foot { margin-top: clamp(40px, 5vw, 64px); }
+.article-all { margin: clamp(28px, 3.4vw, 44px) 0 0; font-size: 1rem; }
+.post-body > * { margin: 0; min-width: 0; }
+.post-body > * + * { margin-top: 1.05em; }
+.post-body h2 { margin-top: 2em; font-size: clamp(1.4rem, 1.2rem + .7vw, 1.85rem); font-weight: 440; line-height: 1.2; letter-spacing: -.014em; }
+.post-body h3 { margin-top: 1.7em; font-size: 1.25rem; font-weight: 520; }
+.post-body h2 + *, .post-body h3 + * { margin-top: .6em; }
+.post-body > ul { list-style: none; }
+.post-body > ul > li { position: relative; padding-left: 1.4em; }
+.post-body > ul > li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 8px; border-radius: 2.5px; background: currentColor; }
+.post-body > ol { padding-left: 1.3em; }
+.post-body > ul > li + li, .post-body > ol > li + li { margin-top: .6em; }
+.post-body strong { font-weight: 560; }
+.post-body blockquote { padding-left: 1.1em; border-left: 2px solid currentColor; }
+.post-body code { font-family: ui-monospace, Menlo, monospace; font-size: .86em; padding: .1em .32em; border-radius: 5px; background: var(--hair); }
+.post-body > .pf, .post-body > .post-pic { margin-block: 2em; }
+.post-body > .post-pic + *, .post-body > .pf + * { margin-top: 0; }
+.post-pic img { width: 100%; height: auto; border-radius: 14px; }
+.post-pic figcaption { margin-top: 10px; font-size: .9375rem; line-height: 1.45; }
+.post-small { margin: 0 0 1.4em; padding-top: 14px; border-top: 1px solid var(--hair); font-size: .875rem; }
+.post-write { margin: 0; font-size: 1rem; }
+.post-app-id { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; align-self: start; }   /* wraps the name under the icon where the column is too narrow (860 px: 248 in 244) */
+
+/* new posts by email or feed: the end of the News page and of every post. The button is the
+   season colour with its own ink (an approved pair); the field is a hairline box on the ground. */
+.follow .h2 { max-width: 14ch; }
+.follow-body .lede { max-width: 34ch; margin-bottom: clamp(20px, 2.4vw, 32px); }
+.nl { max-width: 34rem; }
+.nl fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.nl label { display: block; margin-bottom: 8px; font-size: 1rem; font-weight: 500; }
+.nl-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.nl input {
+  flex: 1 1 15rem; min-width: 0; margin: 0; padding: 12px 14px;
+  font: inherit; font-size: 1.0625rem; color: var(--ink); background: transparent;
+  border: 1.5px solid var(--hair-strong); border-radius: 12px;
+}
+.nl input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-color: currentColor; }
+.nl button {
+  flex: none; margin: 0; padding: 12px 22px; border: 0; border-radius: 12px;
+  font-size: 1.0625rem; font-weight: 520; background: var(--accent); color: var(--accent-ink); cursor: pointer;
+}
+.nl button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.nl fieldset:disabled input, .nl fieldset:disabled button { cursor: not-allowed; }
+.nl-note { margin: 12px 0 0; font-size: .9375rem; line-height: 1.45; }
+.nl .draft-note { margin-top: 16px; }
+.follow-feed { margin: clamp(24px, 3vw, 36px) 0 0; padding-top: 14px; border-top: 1px solid var(--hair); max-width: 34rem; font-size: 1rem; }
+.post-app .lede { max-width: 30ch; }
+.post-app .app-links { margin-top: clamp(16px, 2vw, 24px); }
+.news-others .label { margin-bottom: 1rem; }
+
+/* ---------------------------------------------------------------- footer */
+.site-footer { position: relative; padding-block: clamp(64px, 7vw, 104px) 28px; font-size: 1rem; }
+.site-footer::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--accent); }
+.footer-grid { display: grid; gap: 40px 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); }   /* phones: Contact a little wider, so the address fits from 390 px up */
+/* round 6: the brand takes the left column of .split (4 of 12, same gap), the three link columns
+   share the right one, so Pages lines up with the content above (was 2.2fr + 3 × 1fr, 60 px off).
+   The Contact column is never narrower than the mail address (it ran into Legal at 900–1023 px
+   and past the screen at 320); below 390 px the address breaks after the @. (Not max-content on
+   phones: there the brand spans both columns and would hand its width to that column.) */
+@media (min-width: 900px) { .footer-grid { column-gap: var(--split-gap); grid-template-columns: calc((100% - var(--split-gap)) / 3) minmax(0, 1fr) minmax(max-content, 1fr) minmax(0, 1fr); } }
+.f-brand { grid-column: 1 / -1; }
+@media (min-width: 900px) { .f-brand { grid-column: auto; } }
+.f-brand .brand { width: max-content; margin-bottom: 14px; }
+.f-col .label { margin-bottom: 14px; }
+.f-col ul { list-style: none; display: grid; gap: 6px; }
+.f-col a { text-decoration-color: var(--hair-strong); }
+.footer-base {
+  display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: clamp(48px, 6vw, 80px);
+  padding-top: 20px; border-top: 1px solid var(--hair); font-size: .9375rem;
+}
+.footer-base p { margin: 0; }
+.footer-tm { order: 1; flex-basis: 100%; font-size: .8125rem; max-width: 72ch; }   /* 13 Dec: Apple's marks, on its own row under the rest */
+
+/* ---------------------------------------------------------------- load and reveal motion */
+@media (prefers-reduced-motion: no-preference) {
+  /* the logo beyond the eye: the mark lands, then each letter rises out of the baseline (the svg
+     clips below it), once the eye has opened (site.js adds .is-in). Without the scene it simply stands. */
+  .eye.scene-on [data-brand]:not(.is-in) .hl-tile { opacity: 0; }
+  .eye.scene-on [data-brand]:not(.is-in) .hl-g { transform: translateY(900px); }
+  .eye.scene-on .is-in .hl-tile { transform-box: fill-box; transform-origin: 50% 50%; animation: tile-in 1.1s var(--ease-out) both; }
+  .eye.scene-on .is-in .hl-g { animation: glyph-rise 1.15s var(--ease-out) both; animation-delay: calc(.14s + var(--g) * .045s); }
+  .site-header--overlay .header-row { animation: fade .9s ease .25s both; }
+
+  .js [data-reveal].pending { opacity: 0; transform: translateY(26px); }
+  .js [data-reveal] { transition: opacity .9s var(--ease-out), transform 1.1s var(--ease-out); transition-delay: var(--d, 0s); }
+}
+@keyframes tile-in { from { opacity: 0; transform: scale(.82); } }
+@keyframes glyph-rise { from { transform: translateY(900px); } }   /* svg user units: below the baseline */
+@keyframes fade { from { opacity: 0; } }
+
+/* ---------------------------------------------------------------- scroll scenes (site.js adds .scene-on) */
+
+/* two stops, the e and the logo (see "stops" in site.js). The track was 140vh; 100vh brings the
+   apps a screen closer. The glide between the stops is timed, so it feels the same. */
+.eye.scene-on { height: calc(var(--stage-h) + 100vh); }
+.eye.scene-on .eye-stage { position: sticky; top: 0; height: var(--stage-h); overflow: clip; }
+.eye.scene-on .eye-front { position: absolute; inset: 0; height: auto; z-index: 2; background: transparent; }
+.eye.scene-on .eye-beyond { position: absolute; inset: 0; display: grid; align-content: center; }
+.eye.scene-on .eye-beyond-inner { padding-block: 0; transform-origin: 50% 50%; }
+
+/* ---------------------------------------------------------------- page transitions
+   The menu pages move like tabs. The header holds still. The line under the current page glides
+   to the new one. The colour block of the page header stays where it is and takes the new
+   height. The page title and then, a beat later, the content slide in the direction of the menu:
+   later pages come in from the right. The direction is html[data-vt] (fwd or back), set by the
+   inline head script from the page we came from; without it (switching language, arriving from
+   outside) the content fades up. */
+@view-transition { navigation: auto; }
+.site-header { view-transition-name: site-header; }
+.nav-line { view-transition-name: nav-line; }
+.page-hero { view-transition-name: hero; }
+/* the big e: the corner e of every page header, and on the home page the e of the top (as one
+   piece, .home-e, while html.vt-e). Between home and a menu page it morphs from one into the other. */
+.page-hero-e { view-transition-name: big-e; }
+html.vt-e .home-e { visibility: visible; view-transition-name: big-e; }
+html.vt-e .eye-e { visibility: hidden; }
+/* the eye goes with the e (.home-e carries it): the hole in the sea stays sea meanwhile */
+html.vt-e .eye.scene-on .eye-front, html.vt-e .eye-front { background: var(--sea); }
+/* arriving home through a transition, the header is there at once instead of fading in */
+html.vt-came .site-header--overlay .header-row { animation: none; }
+/* one name per page, so the old and the new title never pair up: one leaves, the other arrives */
+.page-hero-inner { view-transition-class: slide; }
+html[data-page="apps"] .page-hero-inner { view-transition-name: hero-apps; }
+html[data-page="press"] .page-hero-inner { view-transition-name: hero-press; }
+html[data-page="about"] .page-hero-inner { view-transition-name: hero-about; }
+html[data-page="news"] .page-hero-inner { view-transition-name: hero-news; }
+html[data-page="websites"] .page-hero-inner { view-transition-name: hero-websites; }
+html[data-page="imprint"] .page-hero-inner { view-transition-name: hero-imprint; }
+html[data-page="privacy"] .page-hero-inner { view-transition-name: hero-privacy; }
+
+::view-transition-group(*) { animation-duration: .52s; animation-timing-function: cubic-bezier(.65, 0, .25, 1); }
+/* Stacking, as on the finished page: the colour block and the content at the bottom, the big e
+   above the colour block, the page titles above the e, the header and its line on top. (Without
+   this, the order follows the page we came from, and an arriving colour block covers the e.) */
+::view-transition-group(big-e) { z-index: 1; }
+::view-transition-group(.slide) { z-index: 2; }
+::view-transition-group(site-header) { z-index: 3; }
+::view-transition-group(nav-line) { z-index: 4; }
+::view-transition-group(big-e) { animation-duration: .62s; animation-timing-function: cubic-bezier(.6, 0, .14, 1); }
+
+/* Between menu pages: the old title and content fade out softly (ease in and out) and the new ones
+   fade in as the old are almost gone: a hand-over with no blank beat, and never two readable titles
+   at once. The new ones move and fade on separate curves (the move settles slowly, the fade is even).
+   Also for a colour block or a big e without a partner. */
+::view-transition-old(root), ::view-transition-old(.slide), ::view-transition-old(hero):only-child, ::view-transition-old(big-e):only-child { animation: vt-out .24s cubic-bezier(.4, 0, .6, 1) both; }
+::view-transition-new(root), ::view-transition-new(.slide), ::view-transition-new(hero):only-child, ::view-transition-new(big-e):only-child { animation: vt-in .52s var(--ease-out) .13s both, vt-fade-in .4s cubic-bezier(.45, 0, .25, 1) .13s both; }
+::view-transition-new(root) { animation-delay: .16s; }
+html[data-vt="fwd"]::view-transition-old(root), html[data-vt="fwd"]::view-transition-old(.slide), html[data-vt="fwd"]::view-transition-old(hero):only-child, html[data-vt="fwd"]::view-transition-old(big-e):only-child { animation-name: vt-out-l; }
+html[data-vt="fwd"]::view-transition-new(root), html[data-vt="fwd"]::view-transition-new(.slide), html[data-vt="fwd"]::view-transition-new(hero):only-child, html[data-vt="fwd"]::view-transition-new(big-e):only-child { animation-name: vt-in-r, vt-fade-in; }
+html[data-vt="back"]::view-transition-old(root), html[data-vt="back"]::view-transition-old(.slide), html[data-vt="back"]::view-transition-old(hero):only-child, html[data-vt="back"]::view-transition-old(big-e):only-child { animation-name: vt-out-r; }
+html[data-vt="back"]::view-transition-new(root), html[data-vt="back"]::view-transition-new(.slide), html[data-vt="back"]::view-transition-new(hero):only-child, html[data-vt="back"]::view-transition-new(big-e):only-child { animation-name: vt-in-l, vt-fade-in; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-14px); } }
+@keyframes vt-in { from { transform: translateY(22px); } }
+@keyframes vt-out-l { to { opacity: 0; transform: translateX(-32px); } }
+@keyframes vt-out-r { to { opacity: 0; transform: translateX(32px); } }
+@keyframes vt-in-r { from { transform: translateX(64px); } }
+@keyframes vt-in-l { from { transform: translateX(-64px); } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+
+/* To and from the home page (html[data-vt-home]): a push, no crossfade between the sea of the home
+   page and the page ground. Into a menu page, the new page slides in whole from the right over the
+   home page, which gives way a little. Back home, the menu page slides off to the right and
+   uncovers the home page. The big e morphs above it all, with its eye.
+   The header holds still: the two headers lie on top of each other and the one of the menu page
+   is uncovered (or covered again) along the edge of its sliding page, so every link stays in place
+   and readable, light on the sea on one side of the edge, dark on the page ground on the other.
+   (A crossfade would pass through a moment where text and bar have the same colour.) */
+html[data-vt-home]::view-transition-old(root), html[data-vt-home]::view-transition-new(root),
+html[data-vt-home]::view-transition-old(.slide), html[data-vt-home]::view-transition-new(.slide),
+html[data-vt-home]::view-transition-old(hero), html[data-vt-home]::view-transition-new(hero),
+html[data-vt-home]::view-transition-old(big-e):only-child, html[data-vt-home]::view-transition-new(big-e):only-child,
+html[data-vt-home]::view-transition-old(site-header), html[data-vt-home]::view-transition-new(site-header) {
+  animation-duration: .6s; animation-timing-function: cubic-bezier(.6, 0, .15, 1); animation-delay: 0s;
+}
+html[data-vt-home]::view-transition-old(site-header), html[data-vt-home]::view-transition-new(site-header) { animation-name: none; }
+html[data-vt-home][data-vt="fwd"]::view-transition-old(root) { animation-name: push-under; }
+html[data-vt-home][data-vt="fwd"]::view-transition-new(root), html[data-vt-home][data-vt="fwd"]::view-transition-new(.slide),
+html[data-vt-home][data-vt="fwd"]::view-transition-new(hero), html[data-vt-home][data-vt="fwd"]::view-transition-new(big-e):only-child { animation-name: push-in; }
+html[data-vt-home][data-vt="fwd"]::view-transition-new(site-header) { animation-name: uncover-from-right; }
+html[data-vt-home][data-vt="back"]::view-transition-old(root), html[data-vt-home][data-vt="back"]::view-transition-old(site-header) { z-index: 1; }   /* the leaving page stays on top */
+html[data-vt-home][data-vt="back"]::view-transition-old(root), html[data-vt-home][data-vt="back"]::view-transition-old(.slide),
+html[data-vt-home][data-vt="back"]::view-transition-old(hero), html[data-vt-home][data-vt="back"]::view-transition-old(big-e):only-child { animation-name: push-off; }
+html[data-vt-home][data-vt="back"]::view-transition-old(site-header) { animation-name: cover-to-right; }
+html[data-vt-home][data-vt="back"]::view-transition-new(root) { animation-name: push-from-under; }
+/* the line under the menu item grows once the edge has passed it, or shrinks as the page leaves */
+html[data-vt-home][data-vt="fwd"]::view-transition-new(nav-line):only-child { animation-delay: .28s; animation-duration: .32s; }
+@keyframes push-in { from { transform: translateX(100vw); } }
+@keyframes push-under { to { transform: translateX(-24vw); } }
+@keyframes push-off { to { transform: translateX(100vw); } }
+@keyframes push-from-under { from { transform: translateX(-24vw); } }
+@keyframes uncover-from-right { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }   /* both ends: inset() does not interpolate with none */
+@keyframes cover-to-right { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+
+/* the colour block on both pages: the two pictures keep their size and are cut to the box as it
+   takes the new height; the colour behind them fills the strip the shorter one leaves */
+::view-transition-old(hero), ::view-transition-new(hero) { height: 100%; object-fit: none; object-position: 50% 0; }
+html[data-vt-hero="pair"]::view-transition-group(hero) { background: var(--accent); }
+
+/* the line under the current page: it glides; from or to the home page (no line) it grows or shrinks */
+::view-transition-group(nav-line) { animation-duration: .48s; animation-timing-function: cubic-bezier(.7, 0, .2, 1); }
+::view-transition-old(nav-line), ::view-transition-new(nav-line) { height: 100%; }
+::view-transition-new(nav-line):only-child { animation: line-in .4s var(--ease-out) .11s both; }
+::view-transition-old(nav-line):only-child { animation: line-out .22s var(--ease-io) both; }
+@keyframes line-in { from { transform: scaleX(0); } }
+@keyframes line-out { to { transform: scaleX(0); } }
+
+/* the same page in the other language (html[data-vt-lang]): nothing moves, the whole page
+   crossfades in place. The old page stays at full strength and the new one fades in over it, so
+   everything both pages share stays perfectly still and only the words change.
+   (Not plus-lighter with mirrored curves: Safari adds the two pictures up past full strength
+   there, and the page flashes white. Plain opacity over a still picture can't get brighter.) */
+html[data-vt-lang]::view-transition-old(root) { animation: none; }
+html[data-vt-lang]::view-transition-new(root) { animation: fade-over .5s cubic-bezier(.45, 0, .55, 1) both; }
+@keyframes fade-over { from { opacity: 0; } }
+
+/* a season or light/dark change in the "Colour" panel, or the system switching light and dark
+   (site.js): the whole page crossfades in place, nothing moves. As for the language switch, old and
+   new mix as for the language switch (the new picture fades in over the still old one, no
+   plus-lighter: Safari flashes white with it), on an even curve that starts and ends softly.
+   The open Colour panel is in the top layer, which the picture of the page leaves out: without a
+   name of its own it would vanish for the whole fade. With one it stays on top and fades with the page. */
+.prefs:popover-open { view-transition-name: prefs; }
+::view-transition-group(prefs) { z-index: 10; }
+html.vt-colour::view-transition-group(*) { animation: none; }
+html.vt-colour::view-transition-old(*) { animation: none; }
+html.vt-colour::view-transition-new(*) { animation: fade-over .5s cubic-bezier(.37, 0, .63, 1) both; }
+/* The menus keep their words: crossfading dark words on a light ground into light words on a dark
+   ground passes through a moment where both are the same grey, and the words vanish. So, for this
+   fade only, the words of the header and of the Colour panel (and the page title and the line
+   under the menu item) are pictures of their own: their grounds crossfade, the words switch at the
+   midpoint, when either colour still reads on the grey between. */
+html.vt-colour .site-header .header-row { view-transition-name: site-header-ink; }
+html.vt-colour .prefs-form { view-transition-name: prefs-ink; }
+::view-transition-group(site-header-ink) { z-index: 3; }   /* over the header's ground (also 3, earlier in the tree), under the menu line (4) */
+::view-transition-group(prefs-ink) { z-index: 11; }
+html.vt-colour::view-transition-old(site-header-ink), html.vt-colour::view-transition-old(prefs-ink),
+html.vt-colour::view-transition-old(.slide), html.vt-colour::view-transition-old(nav-line) { animation: ink-out .5s linear both; mix-blend-mode: normal; }
+html.vt-colour::view-transition-new(site-header-ink), html.vt-colour::view-transition-new(prefs-ink),
+html.vt-colour::view-transition-new(.slide), html.vt-colour::view-transition-new(nav-line) { animation: ink-in .5s linear both; mix-blend-mode: normal; }
+@keyframes ink-out { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+@keyframes ink-in { 0%, 50% { opacity: 0; } 50.01%, 100% { opacity: 1; } }
+
+/* ---------------------------------------------------------------- reduced motion: the complete static version */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
