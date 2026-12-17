@@ -5,9 +5,30 @@
 <link rel="self" type="application/atom+xml" href="https://eilandstudio.com/news/feed.xml"/>
 <link rel="alternate" type="text/html" href="https://eilandstudio.com/news/"/>
 <id>https://eilandstudio.com/news/</id>
-<updated>2026-12-13T09:00:00+01:00</updated>
+<updated>2026-12-17T09:00:00+01:00</updated>
 <author><name>David Cox</name><uri>https://eilandstudio.com/about/</uri></author>
 <icon>https://eilandstudio.com/assets/icons/icon-512.png</icon>
+<entry>
+<title>Eiland Studio: one name for my apps</title>
+<link rel="alternate" type="text/html" href="https://eilandstudio.com/news/eiland-studio/"/>
+<id>tag:eilandstudio.com,2026-12-17:/news/eiland-studio/</id>
+<published>2026-12-17T09:00:00+01:00</published>
+<updated>2026-12-17T09:00:00+01:00</updated>
+<category term="notes" label="Notes"/>
+<category term="studio" label="Eiland Studio"/>
+<summary>As of today, MusicDrops, Seriel and Ciniel come from a studio with a name: Eiland Studio. The apps themselves stay as they are.</summary>
+<content type="html">&lt;p&gt;Until now each app had its own website and nothing that tied them together. This website is the common home: news about all of them, the facts and logos for press in one place, and the websites I make for small businesses.&lt;/p&gt;
+&lt;h2 id="the-name"&gt;The name&lt;/h2&gt;
+&lt;p&gt;Eiland is an old German word for island. Said aloud, it sounds almost like the English word “island”, and it means the same. I have ties to England and to Germany, one on an island, the other with its coasts and islands, so a word that works in both languages fits me well.&lt;/p&gt;
+&lt;h2 id="what-stays-the-same"&gt;What stays the same&lt;/h2&gt;
+&lt;p&gt;Each app keeps its name, its look, its own website and its own privacy policy. The support addresses stay the same too. None of the apps needs an account, and none has ads or tracking.&lt;/p&gt;
+&lt;h2 id="who-s-behind-it"&gt;Who’s behind it&lt;/h2&gt;
+&lt;p&gt;Eiland Studio is me, David Cox, in Hamburg. I design and build the apps myself, and I answer the support messages too.&lt;/p&gt;
+&lt;h2 id="what-comes-next"&gt;What comes next&lt;/h2&gt;
+&lt;p&gt;New versions of the apps get a post here, with what changed and why. In the next few weeks I’ll explain how MusicDrops finds concerts without knowing where you are. Ciniel, a film journal, follows when it’s ready for the App Store. New posts also come by &lt;a href="https://eilandstudio.com/news/feed.xml"&gt;feed&lt;/a&gt;, for a feed reader app.&lt;/p&gt;
+&lt;h2 id="write-to-me"&gt;Write to me&lt;/h2&gt;
+&lt;p&gt;A website for your business, a question, a wish or feedback about one of the apps, a press request: write to me at &lt;a href="mailto:hello@eilandstudio.com"&gt;hello@eilandstudio.com&lt;/a&gt;. I read every message myself and usually reply within two working days, in English or German.&lt;/p&gt;</content>
+</entry>
 <entry>
 <title>MusicDrops 2.1: tour dates and ticket sales</title>
 <link rel="alternate" type="text/html" href="https://eilandstudio.com/news/musicdrops-2-1/"/>

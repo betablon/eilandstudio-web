@@ -290,6 +290,21 @@ a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
 
 /* ---------------------------------------------------------------- home: the e and its eye */
 :root { --eye-box: min(74vmin, 760px); }
+/* Narrow screens (17 Dec 2026, owner): the menu has a row of its own there, and on a short screen
+   the top of the e came up into it, so Press and About were creme on the creme e. There the e gets
+   no bigger than leaves its top at the header's bottom: the stage's middle (half of 100svh, at least
+   210 px) less the header, over .72 (with the phone's .eye-zoom the e's top lies .72 of the box
+   above its middle: 54 − 1.55·36 = −1.8 units, the box starts at 14 and is 72 across). The header
+   ends at 109 px from 330 px wide; below that the Colour button wraps under the logo (144 px), and
+   in German "Über mich" also takes two lines (168 px). .home-e and the scroll zoom (site.js) take
+   their size from --eye-box, so they follow. Tall phones keep 74vmin. tools/check.mjs checks both
+   home pages at every width and at heights from 420 px. */
+@supports (height: 1svh) {
+  @media (max-width: 719px) {
+    :root { --head-h: 109px; --eye-box: min(74vmin, 760px, (max(50svh, 210px) - var(--head-h)) / .72); }
+  }
+  @media (max-width: 339px) { :root { --head-h: 144px; } :root:lang(de) { --head-h: 168px; } }
+}
 .eye-front {
   position: relative; overflow: clip;
   height: 100vh; height: 100svh; min-height: 420px;

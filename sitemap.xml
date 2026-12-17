@@ -40,6 +40,11 @@
 <xhtml:link rel="alternate" hreflang="en" href="https://eilandstudio.com/privacy/"/>
 <xhtml:link rel="alternate" hreflang="x-default" href="https://eilandstudio.com/privacy/"/>
 </url>
+<url><loc>https://eilandstudio.com/news/eiland-studio/</loc>
+<xhtml:link rel="alternate" hreflang="de" href="https://eilandstudio.com/de/news/eiland-studio/"/>
+<xhtml:link rel="alternate" hreflang="en" href="https://eilandstudio.com/news/eiland-studio/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://eilandstudio.com/news/eiland-studio/"/>
+</url>
 <url><loc>https://eilandstudio.com/news/musicdrops-2-1/</loc>
 <xhtml:link rel="alternate" hreflang="de" href="https://eilandstudio.com/de/news/musicdrops-2-1/"/>
 <xhtml:link rel="alternate" hreflang="en" href="https://eilandstudio.com/news/musicdrops-2-1/"/>
@@ -84,6 +89,11 @@
 <xhtml:link rel="alternate" hreflang="de" href="https://eilandstudio.com/de/datenschutz/"/>
 <xhtml:link rel="alternate" hreflang="en" href="https://eilandstudio.com/privacy/"/>
 <xhtml:link rel="alternate" hreflang="x-default" href="https://eilandstudio.com/privacy/"/>
+</url>
+<url><loc>https://eilandstudio.com/de/news/eiland-studio/</loc>
+<xhtml:link rel="alternate" hreflang="de" href="https://eilandstudio.com/de/news/eiland-studio/"/>
+<xhtml:link rel="alternate" hreflang="en" href="https://eilandstudio.com/news/eiland-studio/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://eilandstudio.com/news/eiland-studio/"/>
 </url>
 <url><loc>https://eilandstudio.com/de/news/musicdrops-2-1/</loc>
 <xhtml:link rel="alternate" hreflang="de" href="https://eilandstudio.com/de/news/musicdrops-2-1/"/>

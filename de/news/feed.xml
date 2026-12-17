@@ -5,9 +5,30 @@
 <link rel="self" type="application/atom+xml" href="https://eilandstudio.com/de/news/feed.xml"/>
 <link rel="alternate" type="text/html" href="https://eilandstudio.com/de/news/"/>
 <id>https://eilandstudio.com/de/news/</id>
-<updated>2026-12-13T09:00:00+01:00</updated>
+<updated>2026-12-17T09:00:00+01:00</updated>
 <author><name>David Cox</name><uri>https://eilandstudio.com/de/ueber/</uri></author>
 <icon>https://eilandstudio.com/assets/icons/icon-512.png</icon>
+<entry>
+<title>Eiland Studio: ein Name für meine Apps</title>
+<link rel="alternate" type="text/html" href="https://eilandstudio.com/de/news/eiland-studio/"/>
+<id>tag:eilandstudio.com,2026-12-17:/de/news/eiland-studio/</id>
+<published>2026-12-17T09:00:00+01:00</published>
+<updated>2026-12-17T09:00:00+01:00</updated>
+<category term="notes" label="Notizen"/>
+<category term="studio" label="Eiland Studio"/>
+<summary>Ab heute kommen MusicDrops, Seriel und Ciniel aus einem Studio mit einem Namen: Eiland Studio. An den Apps selbst ändert sich nichts.</summary>
+<content type="html">&lt;p&gt;Bisher hatte jede App ihre eigene Website und nichts, was sie verband. Diese Website ist das gemeinsame Zuhause: Neuigkeiten zu allen Apps, Fakten und Logos für die Presse an einem Ort und die Websites, die ich für kleine Betriebe baue.&lt;/p&gt;
+&lt;h2 id="der-name"&gt;Der Name&lt;/h2&gt;
+&lt;p&gt;Eiland ist ein altes Wort für Insel. Es klingt fast wie das englische Wort „island“ und bedeutet dasselbe. Ich bin mit England und mit Deutschland verbunden, das eine auf einer Insel, das andere mit seinen Küsten und Inseln. Ein Wort, das in beiden Sprachen funktioniert, passt da gut.&lt;/p&gt;
+&lt;h2 id="was-bleibt"&gt;Was bleibt&lt;/h2&gt;
+&lt;p&gt;Jede App behält ihren Namen, ihren Auftritt, ihre eigene Website und ihre eigene Datenschutzerklärung. Auch die Support-Adressen bleiben dieselben. Keine der Apps braucht ein Konto, und keine hat Werbung oder Tracking.&lt;/p&gt;
+&lt;h2 id="wer-dahintersteht"&gt;Wer dahintersteht&lt;/h2&gt;
+&lt;p&gt;Eiland Studio, das bin ich, David Cox, in Hamburg. Ich gestalte und entwickle die Apps selbst und beantworte auch den Support.&lt;/p&gt;
+&lt;h2 id="was-als-nachstes-kommt"&gt;Was als Nächstes kommt&lt;/h2&gt;
+&lt;p&gt;Neue Versionen der Apps bekommen hier einen Beitrag: was sich geändert hat und warum. In den nächsten Wochen erkläre ich, wie MusicDrops Konzerte findet, ohne zu wissen, wo du bist. Ciniel, ein Filmtagebuch, folgt, sobald es bereit für den App Store ist. Neue Beiträge gibt es auch per &lt;a href="https://eilandstudio.com/de/news/feed.xml"&gt;Feed&lt;/a&gt;, für eine Feedreader-App.&lt;/p&gt;
+&lt;h2 id="schreib-mir"&gt;Schreib mir&lt;/h2&gt;
+&lt;p&gt;Eine Website für deinen Betrieb, eine Frage, ein Wunsch oder Feedback zu einer der Apps, eine Presseanfrage: Schreib mir an &lt;a href="mailto:hello@eilandstudio.com"&gt;hello@eilandstudio.com&lt;/a&gt;. Ich lese jede Nachricht selbst und antworte in der Regel innerhalb von zwei Arbeitstagen, auf Deutsch oder Englisch.&lt;/p&gt;</content>
+</entry>
 <entry>
 <title>MusicDrops 2.1: Tourtermine und Ticketverkäufe</title>
 <link rel="alternate" type="text/html" href="https://eilandstudio.com/de/news/musicdrops-2-1/"/>
