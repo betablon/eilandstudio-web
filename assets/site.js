@@ -350,14 +350,49 @@
   const onScrollEnd = hasScrollEnd ? settle : () => { clearTimeout(endTimer); endTimer = setTimeout(settle, 160); };
 
   /* ------------------------------------------------------------ reveals */
-  // A block waits hidden (.pending) and is revealed (.in) by CSS animations that hold its place in
-  // the group (data-reveal, 0 to 4) as a wait at their start: see "reveals" in site.css.
-  let io = null;
+  // A block below the screen waits hidden (.pending) and fades and rises when it comes on screen,
+  // the blocks of a group .07 s apart (data-reveal: its place, 0 to 4). The fade and the rise run
+  // from here, a frame at a time, not as CSS animations: Safari 27.3 runs those on a thread of its
+  // own, and while the page scrolled that thread held them still for 60 to 80 ms at a time and then
+  // jumped (owner, 21 Dec 2026: on the Mac the text lagged and then popped in). See "reveals" in site.css.
+  const bezier = (x1, y1, x2, y2) => (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0, hi = 1, t = x;
+    for (let i = 0; i < 24; i++) {
+      t = (lo + hi) / 2;
+      if (3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t < x) lo = t; else hi = t;
+    }
+    return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t;
+  };
+  const easeOut = bezier(0.16, 0.84, 0.24, 1);           // --ease-out in site.css
+  const FADE = 900, RISE = 1100, RISE_PX = 26, STEP = 70;  // ms, ms, px, ms between the blocks of a group
+  const revealing = new Map();                             // block → [its first frame, its wait]
+  let io = null, revealId = 0;
+  function revealFrame(now) {
+    revealId = 0;
+    for (const [el, r] of revealing) {
+      if (r[0] == null) r[0] = now;                        // the clock starts with the first frame drawn
+      const t = now - r[0] - r[1];
+      if (t >= RISE) { done(el); continue; }
+      el.style.opacity = n(easeOut(t / FADE));
+      el.style.transform = `translateY(${n(RISE_PX * (1 - easeOut(t / RISE)))}px)`;
+    }
+    if (revealing.size) revealId = requestAnimationFrame(revealFrame);
+  }
+  function done(el) {
+    revealing.delete(el);
+    el.style.opacity = el.style.transform = '';
+    el.classList.replace('pending', 'in');                 // keeps its layer: nothing is painted at the end
+  }
   function startReveals() {
     if (!('IntersectionObserver' in window)) return;
     io = new IntersectionObserver((entries) => {
       for (const e of entries) {
-        if (e.isIntersecting) { e.target.classList.replace('pending', 'in'); io.unobserve(e.target); }
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        revealing.set(e.target, [null, STEP * (+e.target.dataset.reveal || 0)]);
+        if (!revealId) revealId = requestAnimationFrame(revealFrame);
       }
     }, { rootMargin: '0px 0px -6% 0px' });
     const fold = innerHeight * 0.96;
@@ -372,6 +407,10 @@
   function stopReveals() {
     if (io) io.disconnect();
     io = null;
+    if (revealId) cancelAnimationFrame(revealId);
+    revealId = 0;
+    revealing.forEach((_, el) => { el.style.opacity = el.style.transform = ''; });
+    revealing.clear();
     document.querySelectorAll('[data-reveal].pending, [data-reveal].in').forEach((el) => el.classList.remove('pending', 'in'));
   }
 
@@ -406,7 +445,7 @@
     const sc = running && scenes.find((x) => x.focusP != null && x.el.classList.contains('scene-on') && x.el.contains(e.target));
     if (sc) requestAnimationFrame(() => { if (!sc.el.contains(document.activeElement)) return; scrollTo({ top: sc.tr.top + sc.tr.len * sc.focusP, behavior: 'instant' }); frame(); });
     const pending = e.target.closest('[data-reveal].pending');
-    if (pending) { pending.classList.remove('pending'); if (io) io.unobserve(pending); }   // shown at once, without the animation
+    if (pending) { if (io) io.unobserve(pending); done(pending); }   // shown at once, without the animation
   });
 
   // Page to page (see "page transitions" in site.css), the header, the underline of the current
