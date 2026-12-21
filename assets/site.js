@@ -350,19 +350,21 @@
   const onScrollEnd = hasScrollEnd ? settle : () => { clearTimeout(endTimer); endTimer = setTimeout(settle, 160); };
 
   /* ------------------------------------------------------------ reveals */
+  // A block waits hidden (.pending) and is revealed (.in) by CSS animations that hold its place in
+  // the group (data-reveal, 0 to 4) as a wait at their start: see "reveals" in site.css.
   let io = null;
   function startReveals() {
     if (!('IntersectionObserver' in window)) return;
     io = new IntersectionObserver((entries) => {
       for (const e of entries) {
-        if (e.isIntersecting) { e.target.classList.remove('pending'); io.unobserve(e.target); }
+        if (e.isIntersecting) { e.target.classList.replace('pending', 'in'); io.unobserve(e.target); }
       }
     }, { rootMargin: '0px 0px -6% 0px' });
     const fold = innerHeight * 0.96;
     document.querySelectorAll('[data-reveal]').forEach((el) => {
       if (el.getBoundingClientRect().top < fold) return;     // already on screen: never hide it
       const sibs = [...el.parentElement.children].filter((x) => x.hasAttribute('data-reveal'));
-      el.style.setProperty('--d', `${Math.min(sibs.indexOf(el), 4) * 0.07}s`);
+      el.dataset.reveal = Math.min(sibs.indexOf(el), 4);
       el.classList.add('pending');
       io.observe(el);
     });
@@ -370,7 +372,7 @@
   function stopReveals() {
     if (io) io.disconnect();
     io = null;
-    document.querySelectorAll('[data-reveal].pending').forEach((el) => el.classList.remove('pending'));
+    document.querySelectorAll('[data-reveal].pending, [data-reveal].in').forEach((el) => el.classList.remove('pending', 'in'));
   }
 
   /* ------------------------------------------------------------ start / stop */
@@ -404,7 +406,7 @@
     const sc = running && scenes.find((x) => x.focusP != null && x.el.classList.contains('scene-on') && x.el.contains(e.target));
     if (sc) requestAnimationFrame(() => { if (!sc.el.contains(document.activeElement)) return; scrollTo({ top: sc.tr.top + sc.tr.len * sc.focusP, behavior: 'instant' }); frame(); });
     const pending = e.target.closest('[data-reveal].pending');
-    if (pending) { pending.style.transition = 'none'; pending.classList.remove('pending'); if (io) io.unobserve(pending); }
+    if (pending) { pending.classList.remove('pending'); if (io) io.unobserve(pending); }   // shown at once, without the animation
   });
 
   // Page to page (see "page transitions" in site.css), the header, the underline of the current

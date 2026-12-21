@@ -785,14 +785,42 @@ a.opt:focus-visible { outline-offset: -2px; border-radius: 10px; }
   .eye.scene-on [data-brand]:not(.is-in) .hl-g { transform: translateY(900px); }
   .eye.scene-on .is-in .hl-tile { transform-box: fill-box; transform-origin: 50% 50%; animation: tile-in 1.1s var(--ease-out) both; }
   .eye.scene-on .is-in .hl-g { animation: glyph-rise 1.15s var(--ease-out) both; animation-delay: calc(.14s + var(--g) * .045s); }
-  .site-header--overlay .header-row { animation: fade .9s ease .25s both; }
+  /* the header of the home page fades in after a quarter of a second, the wait held at the start of
+     the animation (.25 s of 1.15 s; why, see the reveals) */
+  .site-header--overlay .header-row { animation: fade-in-late 1.15s ease both; }
 
+  /* reveals (site.js): a block below the screen waits hidden (.pending), then fades and rises when it
+     comes on screen (.in); the blocks of a group follow .07 s apart (data-reveal: 0 to 4). They
+     stuttered in Safari (owner, 21 Dec 2026), for two reasons. Safari hands an animation with a delay
+     to the compositor only once the main thread sees the delay end, so on a busy phone the later
+     blocks started late and jumped in. And each block got a layer of its own, painted, only in the
+     frame it started, and lost it at the end (the text then jumped half a pixel). Now each block's
+     wait is held at the start of its keyframes (reveal-fade-1 and on): a group starts as one, and
+     the compositor runs it from the first frame. A block keeps its layer (will-change) from the
+     moment it waits, so nothing is painted when it starts or ends. */
   .js [data-reveal].pending { opacity: 0; transform: translateY(26px); }
-  .js [data-reveal] { transition: opacity .9s var(--ease-out), transform 1.1s var(--ease-out); transition-delay: var(--d, 0s); }
+  .js [data-reveal].pending, .js [data-reveal].in { will-change: opacity, transform; }
+  .js [data-reveal].in { animation: reveal-fade .9s var(--ease-out) both, reveal-rise 1.1s var(--ease-out) both; }
+  .js [data-reveal="1"].in { animation-name: reveal-fade-1, reveal-rise-1; animation-duration: .97s, 1.17s; }
+  .js [data-reveal="2"].in { animation-name: reveal-fade-2, reveal-rise-2; animation-duration: 1.04s, 1.24s; }
+  .js [data-reveal="3"].in { animation-name: reveal-fade-3, reveal-rise-3; animation-duration: 1.11s, 1.31s; }
+  .js [data-reveal="4"].in { animation-name: reveal-fade-4, reveal-rise-4; animation-duration: 1.18s, 1.38s; }
 }
 @keyframes tile-in { from { opacity: 0; transform: scale(.82); } }
 @keyframes glyph-rise { from { transform: translateY(900px); } }   /* svg user units: below the baseline */
-@keyframes fade { from { opacity: 0; } }
+@keyframes fade-in-late { 0%, 21.74% { opacity: 0; } to { opacity: 1; } }
+/* the reveals: a fade of .9 s and a rise of 1.1 s, after .07 s for each place in the group, which is
+   held at the start (block 1: .07 of .97 s = 7.22 % for the fade, .07 of 1.17 s = 5.98 % for the rise) */
+@keyframes reveal-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes reveal-rise { from { transform: translateY(26px); } to { transform: translateY(0); } }
+@keyframes reveal-fade-1 { 0%, 7.22% { opacity: 0; } to { opacity: 1; } }
+@keyframes reveal-rise-1 { 0%, 5.98% { transform: translateY(26px); } to { transform: translateY(0); } }
+@keyframes reveal-fade-2 { 0%, 13.46% { opacity: 0; } to { opacity: 1; } }
+@keyframes reveal-rise-2 { 0%, 11.29% { transform: translateY(26px); } to { transform: translateY(0); } }
+@keyframes reveal-fade-3 { 0%, 18.92% { opacity: 0; } to { opacity: 1; } }
+@keyframes reveal-rise-3 { 0%, 16.03% { transform: translateY(26px); } to { transform: translateY(0); } }
+@keyframes reveal-fade-4 { 0%, 23.73% { opacity: 0; } to { opacity: 1; } }
+@keyframes reveal-rise-4 { 0%, 20.29% { transform: translateY(26px); } to { transform: translateY(0); } }
 
 /* ---------------------------------------------------------------- scroll scenes (site.js adds .scene-on) */
 
